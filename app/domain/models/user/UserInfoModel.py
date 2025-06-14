@@ -7,3 +7,4 @@ class UserInfoModel:
     email: str
     invest_api_key: str | None
     invest_account_id: str | None
+    hashed_password: str

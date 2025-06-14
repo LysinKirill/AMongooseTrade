@@ -11,3 +11,4 @@ class BusinessErrorCode(Enum):
     BacktestAlreadyQueued = 6
     InvalidBacktestStateTransition = 7
     InvestApiKeyNotSet = 7
+    AccountAlreadyExists = 8

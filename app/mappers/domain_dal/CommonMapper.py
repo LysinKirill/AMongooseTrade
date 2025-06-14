@@ -22,4 +22,5 @@ class CommonMapper:
             email=db_user.email,
             invest_api_key=db_user.invest_api_key,
             invest_account_id=db_user.invest_account_id,
+            hashed_password=db_user.hashed_password,
         )
