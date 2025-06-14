@@ -3,6 +3,8 @@ from app.domain.exceptions.user.NoAccountsExistException import NoAccountsExistE
 from app.domain.models.user.requests.AddInvestApiKeyRequestModel import AddInvestApiKeyRequestModel
 from app.domain.models.user.requests.GetAccountsRequestModel import GetAccountsRequestModel
 from app.domain.models.user.AccountStatusModel import AccountStatusModel
+from app.domain.models.user.requests.LoginRequestModel import LoginRequestModel
+from app.domain.models.user.requests.RegisterAccountRequestModel import RegisterAccountRequestModel
 from app.infrastructure.JwtAuthorizationDecorator import jwt_authorization
 from app.infrastructure.RequestResponseLogging import request_response_logging
 from app.proto import user_pb2, user_pb2_grpc
@@ -21,12 +23,32 @@ class UserGrpcService(user_pb2_grpc.UserServiceServicer):
         self.user_service = user_service
         self.claim_values_service = claim_values_service
 
+    @exception_handler
+    @request_response_logging()
+    async def Login(self, request, context):
+        request_model = LoginRequestModel(
+            email=request.email,
+            password=request.password,
+        )
+        response = await self.user_service.login(request_model)
+        return user_pb2.LoginResponse(access_token=response.access_token)
+
+    @exception_handler
+    @request_response_logging()
+    async def Register(self, request, context):
+        request_model = RegisterAccountRequestModel(
+            email=request.email,
+            password=request.password,
+            invest_api_key_prod=request.invest_api_key,
+            invest_account_id=request.invest_account_id,
+        )
+        response = await self.user_service.register(request_model)
+        return user_pb2.RegisterResponse(access_token=response.access_token)
 
     @exception_handler
     @request_response_logging()
     @jwt_authorization
     async def GetAccounts(self, request, context):
-
         request_model = GetAccountsRequestModel(status=UserGrpcService.__get_account_status(request.account_status))
         response = await self.user_service.get_accounts(request_model)
 
