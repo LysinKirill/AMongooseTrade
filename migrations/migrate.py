@@ -24,11 +24,11 @@ async def main() -> None:
     logger.info(f"A total of {len(migration_classes)} migration classes were loaded.")
 
     async with (pydapper.connect_async(get_connection_string(
-            user=os.getenv('DB_USER', 'postgres'),
-            password=os.getenv('DB_PASSWORD', 'postgres'),
-            host=os.getenv('DB_HOST', 'python-db'),
-            port=int(os.getenv('DB_PORT', 5432)),
-            dbname=os.getenv('DB_NAME', 'python-db'))) as commands):
+            user=os.getenv('PYTHON_DB_USER', 'postgres'),
+            password=os.getenv('PYTHON_DB_PASSWORD', 'postgres'),
+            host=os.getenv('PYTHON_DB_HOST', 'python-db'),
+            port=int(os.getenv('PYTHON_DB_PORT', 5432)),
+            dbname=os.getenv('PYTHON_DB_NAME', 'python-db'))) as commands):
         await create_version_table_if_not_exists(commands)
         db_version_info = await get_version_info(commands)
 

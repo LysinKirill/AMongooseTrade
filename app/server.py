@@ -91,11 +91,11 @@ class Container(containers.DeclarativeContainer):
 
     pg_connection_provider = providers.Singleton(
         PgConnectionProvider,
-        username=os.getenv('DB_USER'),
-        password=os.getenv('DB_PASSWORD'),
-        host=os.getenv('DB_HOST'),
-        port=int(os.getenv('DB_PORT')),
-        db=os.getenv('DB_NAME')
+        username=os.getenv('PYTHON_DB_USER'),
+        password=os.getenv('PYTHON_DB_PASSWORD'),
+        host=os.getenv('PYTHON_DB_HOST'),
+        port=int(os.getenv('PYTHON_DB_PORT')),
+        db=os.getenv('PYTHON_DB_NAME')
     )
 
     user_repository = providers.Factory(
@@ -146,7 +146,8 @@ class Container(containers.DeclarativeContainer):
         UserService,
         user_client=user_client,
         operations_client=operations_client,
-        user_repository=user_repository
+        user_repository=user_repository,
+        jwt_secret=jwt_secret,
     )
     invest_service = providers.Factory(
         InvestService,

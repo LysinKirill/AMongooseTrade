@@ -22,9 +22,9 @@ def exception_handler(func):
     async def wrapper(self, request, context):
         try:
             return await func(self, request, context)
-        except UnauthorizedException:
+        except UnauthorizedException as e:
             logger.warning(f"Unauthorized exception when trying to execute {func.__name__}")
-            await context.abort(grpc.StatusCode.UNAUTHENTICATED, "Unauthorized")
+            await context.abort(grpc.StatusCode.UNAUTHENTICATED, f"{str(e)}")
         except (NoAccountsExistException, MissingValueException) as e:
             logger.warning(f"Business exception in {func.__name__}: {str(e)}")
             await context.abort(grpc.StatusCode.NOT_FOUND, str(e))
@@ -63,5 +63,6 @@ def _business_error_code_to_grpc(code: BusinessErrorCode):
         case BusinessErrorCode.InvalidBacktestStateTransition: return grpc.StatusCode.INVALID_ARGUMENT
         case BusinessErrorCode.BacktestAlreadyQueued: return grpc.StatusCode.INVALID_ARGUMENT
         case BusinessErrorCode.InvestApiKeyNotSet: return grpc.StatusCode.PERMISSION_DENIED
+        case BusinessErrorCode.AccountAlreadyExists: return grpc.StatusCode.ALREADY_EXISTS
 
     return grpc.StatusCode.UNKNOWN

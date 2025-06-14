@@ -5,9 +5,31 @@ package user;
 import "google/protobuf/empty.proto";
 
 service UserService {
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
   rpc GetAccounts (GetAccountsRequest) returns (GetAccountsResponse);
   rpc AddInvestApiKey(AddInvestApiKeyRequest) returns (google.protobuf.Empty);
   rpc GetPortfolio(google.protobuf.Empty) returns (GetPortfolioResponse);
+}
+
+message RegisterRequest {
+  string email = 1;
+  string password = 2;
+  string invest_api_key = 3;
+  string invest_account_id = 4;
+}
+
+message RegisterResponse {
+  string access_token = 1;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string access_token = 1;
 }
 
 message GetPortfolioResponse {
