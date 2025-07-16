@@ -1,7 +1,7 @@
-from grpc import aio
 import grpc
 
-class ContextInterceptor(aio.ServerInterceptor):
+
+class ContextInterceptor(grpc.aio.ServerInterceptor):
     def __init__(self, context_accessor):
         self._context_accessor = context_accessor
 

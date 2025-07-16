@@ -3,7 +3,6 @@ from app.domain.models.ml_model.responses.GetAllModelsInfoResponseModel import G
 from app.domain.models.ml_model.responses.GetModelResponseModel import GetModelResponseModel
 from app.domain.services.IModelService import IModelService
 from dataAccess.interfaces.IModelRepository import IModelRepository
-from dataAccess.models.model.GetModelResponse import GetModelResponse
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 
 

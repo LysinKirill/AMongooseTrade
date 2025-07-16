@@ -3,12 +3,12 @@
 import grpc
 import warnings
 
-import operations_pb2 as operations__pb2
-import orders_pb2 as orders__pb2
+from externalClients.TInvestApi.proto import operations_pb2 as operations__pb2
+from externalClients.TInvestApi.proto import orders_pb2 as orders__pb2
 import sandbox_pb2 as sandbox__pb2
 from externalClients.TInvestApi.proto import users_pb2 as users__pb2
 
-GRPC_GENERATED_VERSION = '1.69.0'
+GRPC_GENERATED_VERSION = '1.71.0'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 

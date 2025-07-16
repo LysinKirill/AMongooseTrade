@@ -7,7 +7,6 @@ import asyncio
 
 from typing import Type
 from dataclasses import asdict
-from pathlib import Path
 from typing import Callable
 from dotenv import load_dotenv
 from torch.utils.data import DataLoader

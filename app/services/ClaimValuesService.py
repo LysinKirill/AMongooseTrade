@@ -1,10 +1,10 @@
 import logging
-
 import grpc
 import jwt
 
 from app.domain.services.IClaimValuesService import IClaimValuesService
 from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
+
 
 class ClaimValuesService(IClaimValuesService):
     def __init__(

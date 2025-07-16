@@ -73,10 +73,10 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
     @staticmethod
     def _get_grpc_backtest_status(domain_backtest_status: BacktestStatusModel):
         match domain_backtest_status:
-            case BacktestStatusModel.UNKNOWN: return backtest_pb2.BacktestStatus.BacktestStatus_Unknown
-            case BacktestStatusModel.PENDING: return backtest_pb2.BacktestStatus.BacktestStatus_Pending
-            case BacktestStatusModel.FAILED: return backtest_pb2.BacktestStatus.BacktestStatus_Failed
-            case BacktestStatusModel.RUNNING: return backtest_pb2.BacktestStatus.BacktestStatus_Running
+            case BacktestStatusModel.UNKNOWN:   return backtest_pb2.BacktestStatus.BacktestStatus_Unknown
+            case BacktestStatusModel.PENDING:   return backtest_pb2.BacktestStatus.BacktestStatus_Pending
+            case BacktestStatusModel.FAILED:    return backtest_pb2.BacktestStatus.BacktestStatus_Failed
+            case BacktestStatusModel.RUNNING:   return backtest_pb2.BacktestStatus.BacktestStatus_Running
             case BacktestStatusModel.COMPLETED: return backtest_pb2.BacktestStatus.BacktestStatus_Completed
             case BacktestStatusModel.CANCELLED: return backtest_pb2.BacktestStatus.BacktestStatus_Cancelled
 

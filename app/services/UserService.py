@@ -2,6 +2,7 @@ import datetime
 import jwt
 import re
 import bcrypt
+
 from app.domain.exceptions.authorization.UnauthorizedException import UnauthorizedException
 from app.domain.exceptions.user.AccountAlreadyExistsException import AccountAlreadyExistsException
 from app.domain.exceptions.user.MissingValueException import MissingValueException
@@ -17,10 +18,10 @@ from app.domain.services.IUserService import IUserService
 from dataAccess.interfaces.IUserRepository import IUserRepository
 from externalClients.TInvestApi.handlers import OperationsClient
 from externalClients.TInvestApi.handlers.UserClient import UserClient
-
 from app.domain.models.user.requests import (
     AddInvestApiKeyRequestModel,
-    GetAccountsRequestModel, LoginRequestModel
+    GetAccountsRequestModel,
+    LoginRequestModel
 )
 from app.domain.models.user import (
     AccountTypeModel,

@@ -1,4 +1,3 @@
-import grpc
 from app.debug.ExceptionHandler import exception_handler
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
 from app.domain.exceptions.validation.ValidationException import ValidationException

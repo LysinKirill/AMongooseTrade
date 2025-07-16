@@ -24,8 +24,6 @@ async def main():
     load_dotenv()
     invest_api_key = os.environ.get("INVEST_TOKEN")
     account_id = os.environ.get("ACCOUNT_ID")
-    #invest_api_key = input("Enter Invest API key: ")
-    #account_id = input("Enter Invest account ID: ")
 
     SBER_INSTRUMENT_ID = "e6123145-9665-43e0-8413-cd61b8aa9b13"
     START_BALANCE = 100000
@@ -112,9 +110,6 @@ async def main():
     )
 
 ### -----------------------------TEST-------------------------------
-
-
-
     trader = StockTrader(
         model_configuration=config,
         trading_configuration=trading_config,
@@ -124,11 +119,6 @@ async def main():
         candle_source=candle_source_one_minute_api,
         broker=broker,
         trading_window_manager=test_trading_window_manager
-    )
-
-    test_trader.load(
-        "../savedModels/LSTM_ONE_MINUTE_LAST.pth",
-        "../savedModels/LSTM_ONE_MINUTE_normalizer.txt",
     )
 
     try:

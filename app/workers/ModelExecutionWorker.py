@@ -1,10 +1,11 @@
 import asyncio
 import logging
+
 from app.domain.models.execution.ExecutionStatusModel import ExecutionStatusModel
 from app.domain.services.IModelExecutionService import IModelExecutionService
 
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 class ModelExecutionWorker:
     def __init__(

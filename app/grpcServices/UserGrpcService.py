@@ -1,3 +1,5 @@
+import grpc
+
 from app.debug.ExceptionHandler import exception_handler
 from app.domain.exceptions.user.NoAccountsExistException import NoAccountsExistException
 from app.domain.models.user.requests.AddInvestApiKeyRequestModel import AddInvestApiKeyRequestModel
@@ -11,7 +13,6 @@ from app.proto import user_pb2, user_pb2_grpc
 from google.protobuf import empty_pb2
 import app.domain.services.IUserService as IUserService
 import app.domain.services.IClaimValuesService as IClaimValuesService
-import grpc
 
 
 class UserGrpcService(user_pb2_grpc.UserServiceServicer):

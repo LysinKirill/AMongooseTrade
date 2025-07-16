@@ -8,7 +8,6 @@ from app.domain.models.invest.responses.GetInstrumentStatResponseModel import Ge
 from app.domain.models.invest.responses.GetSupportedInstrumentsResponseModel import GetSupportedInstrumentsResponseModel
 from app.domain.services.IInvestService import IInvestService
 from externalClients.TInvestApi.handlers import MarketDataClient
-
 from externalClients.TInvestApi.handlers.InstrumentsClient import InstrumentsClient
 
 

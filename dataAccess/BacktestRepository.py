@@ -199,4 +199,3 @@ class BacktestRepository(IBacktestRepository):
                     "final_balance": backtest_result.final_balance
                 }
             )
-

@@ -1,7 +1,6 @@
 import logging
 import time
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
 from grpc import aio
 import numpy as np
 import torch
@@ -13,7 +12,7 @@ from externalClients.TInvestApi.proto import (
     orders_pb2,
     orders_pb2_grpc,
     operations_pb2, operations_pb2_grpc,
-    instruments_pb2, instruments_pb2_grpc,
+    instruments_pb2_grpc,
 )
 from externalClients.TInvestApi.proto.marketdata_pb2 import (
     CandleInterval
@@ -97,10 +96,9 @@ class StockTrader:
         with open(saved_normalizer_path, 'rb') as f:
             params = list(map(float, f.readline().split()))
             self.scaler = Normalizer(
-                min_val=params[0],
-                max_val=params[1],
+                mins=np.array(params[0], dtype=np.float32),
+                maxs=np.array(params[1], dtype=np.float32),
             )
-
 
     NANO_CONVERSION_FACTOR = 1e-9
     @staticmethod

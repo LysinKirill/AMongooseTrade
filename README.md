@@ -1,8 +1,8 @@
-# TradeWise Backend Service
+# AMongooseTrade Backend Service
 
 ## Overview
 
-TradeWise-python is a Python-based backend service designed to handle requests to ML modules and provide APIs for various clients.
+AMongooseTrade is a Python-based backend service designed to handle requests to ML modules and provide APIs for various clients.
 
 The backend includes the following components:
 - **Domain Layer**: Contains service interfaces and core business logic.

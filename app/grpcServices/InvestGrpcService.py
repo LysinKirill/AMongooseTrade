@@ -11,6 +11,7 @@ from app.infrastructure.RequestResponseLogging import request_response_logging
 from app.proto import invest_pb2, invest_pb2_grpc
 import app.domain.services.IClaimValuesService as IClaimValuesService
 
+
 class InvestGrpcService(invest_pb2_grpc.InvestServiceServicer):
     def __init__(
             self,

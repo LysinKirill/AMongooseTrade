@@ -4,8 +4,8 @@ import logging
 from app.domain.models.backtest.BacktestStatusModel import BacktestStatusModel
 from app.domain.services.IBacktestService import IBacktestService
 
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 class BacktestExecutionWorker:
     def __init__(

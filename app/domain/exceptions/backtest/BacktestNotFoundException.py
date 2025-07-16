@@ -8,5 +8,5 @@ class BacktestNotFoundException(BusinessException):
             backtest_id: int,
             backtest_source: str | None = None
     ):
-        message = f'Backtest {backtest_id} not found' if not backtest_source else f'Execution {backtest_id} not found in source {backtest_source}'
+        message = f'Backtest {backtest_id} not found' if not backtest_source else f'Backtest {backtest_id} not found in source {backtest_source}'
         super().__init__(BusinessErrorCode.BacktestNotFound, message)

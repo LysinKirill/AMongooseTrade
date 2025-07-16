@@ -1,12 +1,10 @@
 import asyncio
-
 import grpc
-from grpc import aio
 import os
-from dotenv import load_dotenv
-from dependency_injector import containers, providers
 import logging
 import sys
+from dotenv import load_dotenv
+from dependency_injector import containers, providers
 
 from app.configuration import Settings, SupportedInstrumentsOptions
 from app.grpcServices.InvestGrpcService import InvestGrpcService
@@ -19,7 +17,6 @@ from app.proto import (
     model_pb2_grpc,
     backtest_pb2_grpc
 )
-
 from app.grpcServices.UserGrpcService import UserGrpcService
 from app.services.BacktestService import BacktestService
 from app.services.InvestService import InvestService
@@ -45,6 +42,7 @@ from ml.data.ConstantTradingWindowManager import ConstantTradingWindowManager
 from ml.data.RetryPolicy import RetryPolicy
 from ml.data.configuration.BackoffStrategy import BackoffStrategy
 from ml.data.configuration.RetryPolicyConfiguration import RetryPolicyConfiguration
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -242,7 +240,7 @@ async def serve():
 
     context_interceptor = ContextInterceptor(container.context_accessor())
 
-    server = aio.server(
+    server = grpc.aio.server(
         interceptors=(context_interceptor,)
     )
 

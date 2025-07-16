@@ -1,9 +1,9 @@
-from functools import wraps
-import grpc
 import logging
 import sys
 
+from functools import wraps
 from app.domain.exceptions.authorization.UnauthorizedException import UnauthorizedException
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -12,7 +12,6 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger("[Authorization]")
-
 
 def jwt_authorization(func):
     """

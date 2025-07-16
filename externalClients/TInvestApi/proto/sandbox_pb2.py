@@ -23,8 +23,8 @@ _sym_db = _symbol_database.Default()
 
 
 from externalClients.TInvestApi.proto import common_pb2 as common__pb2
-import orders_pb2 as orders__pb2
-import operations_pb2 as operations__pb2
+from externalClients.TInvestApi.proto import orders_pb2 as orders__pb2
+from externalClients.TInvestApi.proto import operations_pb2 as operations__pb2
 from externalClients.TInvestApi.proto import users_pb2 as users__pb2
 from google.api import field_behavior_pb2 as google_dot_api_dot_field__behavior__pb2
 
