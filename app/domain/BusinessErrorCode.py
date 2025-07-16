@@ -12,3 +12,4 @@ class BusinessErrorCode(Enum):
     InvalidBacktestStateTransition = 7
     InvestApiKeyNotSet = 7
     AccountAlreadyExists = 8
+    AmbiguousInstrument = 9

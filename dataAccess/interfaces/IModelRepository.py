@@ -4,6 +4,7 @@ from typing import Any
 
 from dataAccess.models.model.GetAllModelsInfo import GetAllModelsInfo
 from dataAccess.models.model.GetModelResponse import GetModelResponse
+from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 
 
 class IModelRepository(ABC):
@@ -24,6 +25,13 @@ class IModelRepository(ABC):
             model_id: int,
             model_for_init: torch.nn.Module | None = None
     ) -> GetModelResponse | None:
+        pass
+
+    @abstractmethod
+    async def get_short_model_info(
+            self,
+            model_id: int
+    ) -> ShortModelInfo | None:
         pass
 
     @abstractmethod

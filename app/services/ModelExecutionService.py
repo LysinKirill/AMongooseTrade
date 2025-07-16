@@ -33,8 +33,8 @@ from ml.data.interface.ITradingWindowManager import ITradingWindowManager
 from ml.data.model.OperationType import OperationType
 from ml.dataAugmentation.Normalizer import Normalizer
 
-logger = logging.getLogger(__name__)
 
+logger = logging.getLogger(__name__)
 
 class ModelExecutionService(IModelExecutionService):
     DEFAULT_BUY_SIGNAL = 0.0008
@@ -86,8 +86,7 @@ class ModelExecutionService(IModelExecutionService):
 
     async def create_execution(self, request: CreateExecutionRequestModel) -> int:
         deadline = datetime.now(timezone.utc) + timedelta(seconds=request.max_duration_in_seconds)
-        # TODO: replace with get_short_model_info
-        model = await self.model_repository.get_model(request.model_id)
+        model = await self.model_repository.get_short_model_info(request.model_id)
         if model is None:
             raise ModelNotFoundException(request.model_id, model_source="PostgreSQL model table")
 
@@ -380,15 +379,6 @@ class ModelExecutionService(IModelExecutionService):
         raise ValueError(f"Unknown domain execution status: {status}")
 
     @staticmethod
-    def _get_domain_status(status: ExecutionStatus) -> ExecutionStatusModel:
-        match status:
-            case ExecutionStatus.PENDING: return ExecutionStatusModel.PENDING
-            case ExecutionStatus.FAILED: return ExecutionStatusModel.FAILED
-            case ExecutionStatus.RUNNING: return ExecutionStatusModel.RUNNING
-            case ExecutionStatus.COMPLETED: return ExecutionStatusModel.COMPLETED
-        raise ValueError(f"Unknown DB execution status: {status}")
-
-    @staticmethod
     def _get_domain_execution(db_execution: ExecutionRecord) -> ExecutionModel:
         return ExecutionModel(
             id=db_execution.id,
@@ -410,6 +400,7 @@ class ModelExecutionService(IModelExecutionService):
             email=db_user.email,
             invest_api_key=db_user.invest_api_key,
             invest_account_id=db_user.invest_account_id,
+            hashed_password=db_user.hashed_password,
         )
 
     @staticmethod

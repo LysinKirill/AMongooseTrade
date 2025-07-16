@@ -1,5 +1,7 @@
 import numpy as np
 from datetime import time, timezone, datetime
+
+from app.domain.exceptions.backtest.AmbiguousInstrumentException import AmbiguousInstrumentException
 from app.domain.exceptions.backtest.BacktestAlreadyQueuedException import BacktestAlreadyQueuedException
 from app.domain.exceptions.backtest.BacktestNotFoundException import BacktestNotFoundException
 from app.domain.exceptions.backtest.BacktestResult import BacktestResult
@@ -50,8 +52,7 @@ class BacktestService(IBacktestService):
         if user is None:
             raise UserNotFoundException(user_email=request.user_email, source="PostgreSQL user table")
 
-        # TODO: replace with get_short_model_info
-        model = await self.model_repository.get_model(request.model_id)
+        model = await self.model_repository.get_short_model_info(request.model_id)
         if model is None:
             raise ModelNotFoundException(request.model_id, model_source="PostgreSQL model table")
 
@@ -99,18 +100,16 @@ class BacktestService(IBacktestService):
         default_commission = 0.0005
 
         db_backtest = await self.backtest_repository.get_backtest(backtest_id)
-        # TODO: raise proper business error
         if db_backtest is None:
-            raise Exception("Backtest not found")
+            raise BacktestNotFoundException(backtest_id, "PostgreSQL backtest table")
 
         backtest = BacktestService._get_domain_backtest(db_backtest)
         user_info = backtest.user_info
 
         model = await self.model_repository.get_model(backtest.model_info.id)
 
-        # TODO: raise proper business error
         if model is None:
-            raise Exception("Model not found")
+            raise ModelNotFoundException(backtest.model_info.id, "PostgreSQL model_executions table")
 
 
         invest_api_key = user_info.invest_api_key
@@ -120,7 +119,16 @@ class BacktestService(IBacktestService):
 
         client_response_instruments = await self.instruments_client.get_instruments(instrument_ids=[model.instrument_id])
 
-        # TODO: check that client response contains exactly one instrument
+        if (
+                client_response_instruments is None or
+                len(client_response_instruments) != 1
+        ):
+            raise AmbiguousInstrumentException(
+                instrument_id=model.instrument_id,
+                instrument_source="T-invest instruments client",
+                ambiguity_reason="Expected exactly 1 instrument",
+            )
+
         lot_size = client_response_instruments[0].lot
 
         test_candle_source = HistoryCandleGenerator(

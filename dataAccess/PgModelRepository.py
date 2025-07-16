@@ -68,6 +68,39 @@ class PgModelRepository(IModelRepository):
             )
             return model_id
 
+    async def get_short_model_info(
+            self,
+            model_id: int
+    ) -> ShortModelInfo | None:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            record = await commands.query_first_or_default_async(
+                '''
+                SELECT
+                    id,
+                    instrument_id, 
+                    name, 
+                    type as model_type,
+                    created_at
+                FROM models 
+                WHERE id = ?model_id?
+                ''',
+                param={"model_id": model_id},
+                default=None
+            )
+
+            if record is None:
+                return None
+
+        return ShortModelInfo(
+            id=record['id'],
+            instrument_id=record['instrument_id'],
+            name=record['name'],
+            model_type=record['model_type'],
+            created_at=record['created_at']
+        )
+
     async def get_model(
             self,
             model_id: int,
