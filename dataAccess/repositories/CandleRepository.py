@@ -11,6 +11,63 @@ class CandleRepository(ICandleRepository):
     def __init__(self, connection_provider: IPgConnectionProvider):
         self.connection_provider = connection_provider
 
+    _timeframe_db_map = {
+        TimeFrame.ONE_MINUTE: '1m',
+        TimeFrame.FIVE_MINUTES: '5m',
+        TimeFrame.THIRTY_MINUTES: '30m',
+        TimeFrame.ONE_HOUR: '1h',
+        TimeFrame.ONE_DAY: '1d'
+    }
+
+    _interval_map = {
+        TimeFrame.ONE_MINUTE: '1 minute',
+        TimeFrame.FIVE_MINUTES: '5 minutes',
+        TimeFrame.THIRTY_MINUTES: '30 minutes',
+        TimeFrame.ONE_HOUR: '1 hour',
+        TimeFrame.ONE_DAY: '1 day',
+    }
+
+    async def get_candles(
+            self,
+            instrument_id: str,
+            timeframe: TimeFrame,
+            from_: datetime,
+            to: datetime
+    ) -> list[Candle]:
+        query = '''
+                SELECT
+                    open,
+                    high,
+                    low,
+                    close,
+                    volume,
+                    timestamp 
+                FROM candles  
+                WHERE (
+                    instrument_id = ?instrument_id? and
+                    timeframe = ?timeframe? and
+                    timestamp between ?start? and ?end?
+                )
+                ORDER BY timestamp;
+                '''
+
+        params = {
+            'instrument_id': instrument_id,
+            'start': from_,
+            'end': to,
+            'timeframe': CandleRepository._timeframe_db_map[timeframe]
+        }
+
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            candles = await commands.query_async(
+                query,
+                param=params
+            )
+
+        return candles
+
     async def find_missing_candles(
             self,
             instrument_id: str,
@@ -18,22 +75,6 @@ class CandleRepository(ICandleRepository):
             from_: datetime,
             to: datetime
     ) -> list[MissingInterval]:
-        interval_map = {
-            TimeFrame.ONE_MINUTE: '1 minute',
-            TimeFrame.FIVE_MINUTES: '5 minutes',
-            TimeFrame.THIRTY_MINUTES: '30 minutes',
-            TimeFrame.ONE_HOUR: '1 hour',
-            TimeFrame.ONE_DAY: '1 day',
-        }
-
-        timeframe_db_map = {
-            TimeFrame.ONE_MINUTE: '1m',
-            TimeFrame.FIVE_MINUTES: '5m',
-            TimeFrame.THIRTY_MINUTES: '30m',
-            TimeFrame.ONE_HOUR: '1h',
-            TimeFrame.ONE_DAY: '1d'
-        }
-
         query = """
             WITH params AS (
                 SELECT 
@@ -158,7 +199,7 @@ class CandleRepository(ICandleRepository):
                 ''',
                 param={
                     "instrument_id": instrument_id,
-                    "timeframe": timeframe.value,  # Assuming TimeFrame is an enum
+                    "timeframe": timeframe.value,
                     "timestamps": timestamps,
                     "opens": opens,
                     "highs": highs,
