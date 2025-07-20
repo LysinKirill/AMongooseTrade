@@ -27,10 +27,11 @@ from app.services.ClaimValuesService import ClaimValuesService
 from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
 from app.workers.BacktestExecutionWorker import BacktestExecutionWorker
 from app.workers.ModelExecutionWorker import ModelExecutionWorker
-from dataAccess.BacktestRepository import BacktestRepository
-from dataAccess.ExecutionRepository import ExecutionRepository
-from dataAccess.UserRepository import UserRepository
-from dataAccess.PgModelRepository import PgModelRepository
+from dataAccess.repositories.BacktestRepository import BacktestRepository
+from dataAccess.repositories.CandleRepository import CandleRepository
+from dataAccess.repositories.ExecutionRepository import ExecutionRepository
+from dataAccess.repositories.UserRepository import UserRepository
+from dataAccess.repositories.ModelRepository import ModelRepository
 from dataAccess.PgConnectionProvider import PgConnectionProvider
 from externalClients.TInvestApi.handlers.MarketDataClient import MarketDataClient
 from externalClients.TInvestApi.handlers.InstrumentsClient import InstrumentsClient
@@ -102,7 +103,7 @@ class Container(containers.DeclarativeContainer):
     )
 
     model_repository = providers.Factory(
-        PgModelRepository,
+        ModelRepository,
         connection_provider=pg_connection_provider
     )
 
@@ -113,6 +114,11 @@ class Container(containers.DeclarativeContainer):
 
     backtest_repository = providers.Factory(
         BacktestRepository,
+        connection_provider=pg_connection_provider
+    )
+
+    candle_repository = providers.Factory(
+        CandleRepository,
         connection_provider=pg_connection_provider
     )
 
@@ -152,6 +158,7 @@ class Container(containers.DeclarativeContainer):
         instruments_client=instruments_client,
         marketdata_client=marketdata_client,
         supported_instruments_options=supported_instruments_options,
+        candle_repository=candle_repository
     )
     model_service = providers.Factory(
         ModelService,

@@ -1,15 +1,16 @@
-from datetime import datetime, timedelta, timezone
-
 import grpc
 
+from datetime import datetime, timedelta, timezone
 from app.domain.models.invest.CandleModel import CandleModel
 from app.domain.models.invest.InstrumentStatType import InstrumentStatType
+from app.domain.models.invest.TimeFrameModel import TimeFrameModel
 from app.domain.models.invest.requests import GetInstrumentStatRequestModel, GetCandlesRequestModel
 from app.domain.services.IClaimValuesService import IClaimValuesService
 from dataAccess.interfaces.IUserRepository import IUserRepository
 from externalClients.TInvestApi.handlers.BaseClient import BaseClient
 from externalClients.TInvestApi.proto import (
-    marketdata_pb2, marketdata_pb2_grpc,
+    marketdata_pb2,
+    marketdata_pb2_grpc,
     common_pb2
 )
 
@@ -28,7 +29,7 @@ class MarketDataClient(BaseClient):
         invest_api_request = marketdata_pb2.GetCandlesRequest(
             instrument_id=request.instrument_id,
             to=request.to,
-            interval=marketdata_pb2.CandleInterval.CANDLE_INTERVAL_1_MIN
+            interval=MarketDataClient._get_client_timeframe(request.timeframe)
         )
         setattr(invest_api_request, "from", request.from_)
 
@@ -47,7 +48,7 @@ class MarketDataClient(BaseClient):
     async def get_instrument_stat(self, request: GetInstrumentStatRequestModel.GetInstrumentStatRequestModel) -> float | None:
         if request.stat_type == InstrumentStatType.Unknown: return None
 
-        indicator_type = MarketDataClient.__python_to_grpc_enum(request.stat_type)
+        indicator_type = MarketDataClient.__domain_to_client_stat_type(request.stat_type)
 
         now = datetime.now(timezone.utc)
         datetime_from = now - timedelta(minutes=5) if request.from_ is None else request.from_
@@ -86,7 +87,7 @@ class MarketDataClient(BaseClient):
             case _: return None
 
 
-    __domain_to_client_stat_type_mapping = {
+    _domain_to_client_stat_type_mapping = {
         InstrumentStatType.Unknown: marketdata_pb2.GetTechAnalysisRequest.IndicatorType.INDICATOR_TYPE_UNSPECIFIED,
         InstrumentStatType.BollingerBandLower: marketdata_pb2.GetTechAnalysisRequest.IndicatorType.INDICATOR_TYPE_BB,
         InstrumentStatType.BollingerBandMiddle: marketdata_pb2.GetTechAnalysisRequest.IndicatorType.INDICATOR_TYPE_BB,
@@ -97,10 +98,10 @@ class MarketDataClient(BaseClient):
         InstrumentStatType.MovingAverage: marketdata_pb2.GetTechAnalysisRequest.IndicatorType.INDICATOR_TYPE_SMA,
     }
     @staticmethod
-    def __python_to_grpc_enum(python_enum_value: InstrumentStatType):
+    def __domain_to_client_stat_type(domain: InstrumentStatType):
         return MarketDataClient\
-            .__domain_to_client_stat_type_mapping\
-            .get(python_enum_value, marketdata_pb2.GetTechAnalysisRequest.IndicatorType.INDICATOR_TYPE_UNSPECIFIED)
+            ._domain_to_client_stat_type_mapping\
+            .get(domain, marketdata_pb2.GetTechAnalysisRequest.IndicatorType.INDICATOR_TYPE_UNSPECIFIED)
 
     __default_deviation = marketdata_pb2.GetTechAnalysisRequest.Deviation(
         deviation_multiplier=common_pb2.Quotation(
@@ -114,3 +115,16 @@ class MarketDataClient(BaseClient):
         signal_smoothing=2,
         slow_length=5,
     )
+
+    _domain_to_client_timeframe_mapping = {
+        TimeFrameModel.OneMinute: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_1_MIN,
+        TimeFrameModel.FiveMinutes: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_5_MIN,
+        TimeFrameModel.ThirtyMinutes: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_30_MIN,
+        TimeFrameModel.OneHour: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_HOUR,
+        TimeFrameModel.Unknown: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_UNSPECIFIED,
+    }
+    @staticmethod
+    def _get_client_timeframe(timeframe: TimeFrameModel) -> marketdata_pb2.CandleInterval:
+        return MarketDataClient\
+            ._domain_to_client_timeframe_mapping\
+            .get(timeframe, marketdata_pb2.CandleInterval.CANDLE_INTERVAL_UNSPECIFIED)

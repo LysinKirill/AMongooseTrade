@@ -50,6 +50,16 @@ class InvestServiceStub(object):
                 request_serializer=invest__pb2.GetCandlesRequest.SerializeToString,
                 response_deserializer=invest__pb2.GetCandlesResponse.FromString,
                 _registered_method=True)
+        self.GetMissingPersistedCandles = channel.unary_unary(
+                '/invest.InvestService/GetMissingPersistedCandles',
+                request_serializer=invest__pb2.GetMissingPersistedCandlesRequest.SerializeToString,
+                response_deserializer=invest__pb2.GetMissingPersistedCandlesResponse.FromString,
+                _registered_method=True)
+        self.LoadCandles = channel.unary_unary(
+                '/invest.InvestService/LoadCandles',
+                request_serializer=invest__pb2.LoadCandlesRequest.SerializeToString,
+                response_deserializer=invest__pb2.LoadCandlesResponse.FromString,
+                _registered_method=True)
 
 
 class InvestServiceServicer(object):
@@ -73,6 +83,18 @@ class InvestServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetMissingPersistedCandles(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def LoadCandles(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_InvestServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -90,6 +112,16 @@ def add_InvestServiceServicer_to_server(servicer, server):
                     servicer.GetCandles,
                     request_deserializer=invest__pb2.GetCandlesRequest.FromString,
                     response_serializer=invest__pb2.GetCandlesResponse.SerializeToString,
+            ),
+            'GetMissingPersistedCandles': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetMissingPersistedCandles,
+                    request_deserializer=invest__pb2.GetMissingPersistedCandlesRequest.FromString,
+                    response_serializer=invest__pb2.GetMissingPersistedCandlesResponse.SerializeToString,
+            ),
+            'LoadCandles': grpc.unary_unary_rpc_method_handler(
+                    servicer.LoadCandles,
+                    request_deserializer=invest__pb2.LoadCandlesRequest.FromString,
+                    response_serializer=invest__pb2.LoadCandlesResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -173,6 +205,60 @@ class InvestService(object):
             '/invest.InvestService/GetCandles',
             invest__pb2.GetCandlesRequest.SerializeToString,
             invest__pb2.GetCandlesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetMissingPersistedCandles(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/invest.InvestService/GetMissingPersistedCandles',
+            invest__pb2.GetMissingPersistedCandlesRequest.SerializeToString,
+            invest__pb2.GetMissingPersistedCandlesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def LoadCandles(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/invest.InvestService/LoadCandles',
+            invest__pb2.LoadCandlesRequest.SerializeToString,
+            invest__pb2.LoadCandlesResponse.FromString,
             options,
             channel_credentials,
             insecure,

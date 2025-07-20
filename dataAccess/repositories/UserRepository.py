@@ -2,7 +2,7 @@ from pydapper.commands import CommandsAsync
 
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
 from dataAccess.interfaces.IUserRepository import IUserRepository
-from dataAccess.models.common.UserInfo import UserInfo
+from dataAccess.models.user.UserInfo import UserInfo
 
 
 class UserRepository(IUserRepository):
