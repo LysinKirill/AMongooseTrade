@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package trading_data;
+
+import "google/protobuf/timestamp.proto";
+
+service TradingDataService {
+  rpc GetCandles(GetCandlesRequest) returns (GetCandlesResponse) {}
+  rpc GetMissingPersistedCandles(GetMissingPersistedCandlesRequest) returns (GetMissingPersistedCandlesResponse) {}
+  rpc LoadCandles(LoadCandlesRequest) returns (LoadCandlesResponse) {}
+}
+
+message GetCandlesRequest {
+  string instrument_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  TimeFrame timeframe = 4;
+}
+
+message GetCandlesResponse {
+  repeated Candle candles = 1;
+}
+
+message Candle {
+  google.protobuf.Timestamp timestamp = 1;
+  float open = 2;
+  float high = 3;
+  float low = 4;
+  float close = 5;
+}
+
+enum TimeFrame {
+  TimeFrame_Unknown = 0;
+  TimeFrame_OneMinute = 1;
+  TimeFrame_FiveMinutes = 2;
+  TimeFrame_ThirtyMinutes = 3;
+  TimeFrame_OneHour = 4;
+}
+
+message GetMissingPersistedCandlesRequest {
+  string instrument_id = 1;
+  TimeFrame timeframe = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message GetMissingPersistedCandlesResponse {
+  repeated MissingInterval missing_intervals = 1;
+}
+
+message MissingInterval {
+  google.protobuf.Timestamp start = 1;
+  google.protobuf.Timestamp end = 2;
+}
+
+message LoadCandlesRequest {
+  string instrument_id = 1;
+  TimeFrame timeframe = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message LoadCandlesResponse {
+  int32 external_calls_count = 1;
+}

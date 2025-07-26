@@ -27,41 +27,23 @@ from google.protobuf import wrappers_pb2 as google_dot_protobuf_dot_wrappers__pb
 from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0cinvest.proto\x12\x06invest\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa3\x01\n\x12LoadCandlesRequest\x12\x15\n\rinstrument_id\x18\x01 \x01(\t\x12$\n\ttimeframe\x18\x02 \x01(\x0e\x32\x11.invest.TimeFrame\x12(\n\x04\x66rom\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\"3\n\x13LoadCandlesResponse\x12\x1c\n\x14\x65xternal_calls_count\x18\x01 \x01(\x05\"\xb2\x01\n!GetMissingPersistedCandlesRequest\x12\x15\n\rinstrument_id\x18\x01 \x01(\t\x12$\n\ttimeframe\x18\x02 \x01(\x0e\x32\x11.invest.TimeFrame\x12(\n\x04\x66rom\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\"X\n\"GetMissingPersistedCandlesResponse\x12\x32\n\x11missing_intervals\x18\x01 \x03(\x0b\x32\x17.invest.MissingInterval\"e\n\x0fMissingInterval\x12)\n\x05start\x18\x01 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\'\n\x03\x65nd\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\"\xa2\x01\n\x11GetCandlesRequest\x12\x15\n\rinstrument_id\x18\x01 \x01(\t\x12(\n\x04\x66rom\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12$\n\ttimeframe\x18\x04 \x01(\x0e\x32\x11.invest.TimeFrame\"5\n\x12GetCandlesResponse\x12\x1f\n\x07\x63\x61ndles\x18\x01 \x03(\x0b\x32\x0e.invest.Candle\"o\n\x06\x43\x61ndle\x12-\n\ttimestamp\x18\x01 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x0c\n\x04open\x18\x02 \x01(\x02\x12\x0c\n\x04high\x18\x03 \x01(\x02\x12\x0b\n\x03low\x18\x04 \x01(\x02\x12\r\n\x05\x63lose\x18\x05 \x01(\x02\"\xa8\x01\n\x18GetInstrumentStatRequest\x12\x15\n\rinstrument_id\x18\x01 \x01(\t\x12#\n\tstat_type\x18\x02 \x01(\x0e\x32\x10.invest.StatType\x12(\n\x04\x66rom\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\"/\n\x19GetInstrumentStatResponse\x12\x12\n\nstat_value\x18\x01 \x01(\x01\"N\n\x1fGetSupportedInstrumentsResponse\x12+\n\x0binstruments\x18\x01 \x03(\x0b\x32\x16.invest.InstrumentInfo\"\xb4\x01\n\x0eInstrumentInfo\x12\n\n\x02id\x18\x01 \x01(\t\x12*\n\x04\x66igi\x18\x02 \x01(\x0b\x32\x1c.google.protobuf.StringValue\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x0b\n\x03lot\x18\x04 \x01(\x05\x12\x10\n\x08\x63urrency\x18\x05 \x01(\t\x12\x0e\n\x06sector\x18\x06 \x01(\t\x12\x15\n\rbuy_available\x18\x07 \x01(\x08\x12\x16\n\x0esell_available\x18\x08 \x01(\x08*\x9c\x02\n\x08StatType\x12\x14\n\x10StatType_Unknown\x10\x00\x12\x1f\n\x1bStatType_BollingerBandLower\x10\x01\x12 \n\x1cStatType_BollingerBandMiddle\x10\x02\x12\x1f\n\x1bStatType_BollingerBandUpper\x10\x03\x12%\n!StatType_ExponentialMovingAverage\x10\x04\x12\"\n\x1eStatType_RelativeStrengthIndex\x10\x05\x12/\n+StatType_MovingAverageConvergenceDivergence\x10\x06\x12\x1a\n\x16StatType_MovingAverage\x10\x07*\x8a\x01\n\tTimeFrame\x12\x15\n\x11TimeFrame_Unknown\x10\x00\x12\x17\n\x13TimeFrame_OneMinute\x10\x01\x12\x19\n\x15TimeFrame_FiveMinutes\x10\x02\x12\x1b\n\x17TimeFrame_ThirtyMinutes\x10\x03\x12\x15\n\x11TimeFrame_OneHour\x10\x04\x32\xd1\x03\n\rInvestService\x12\\\n\x17GetSupportedInstruments\x12\x16.google.protobuf.Empty\x1a\'.invest.GetSupportedInstrumentsResponse\"\x00\x12Z\n\x11GetInstrumentStat\x12 .invest.GetInstrumentStatRequest\x1a!.invest.GetInstrumentStatResponse\"\x00\x12\x45\n\nGetCandles\x12\x19.invest.GetCandlesRequest\x1a\x1a.invest.GetCandlesResponse\"\x00\x12u\n\x1aGetMissingPersistedCandles\x12).invest.GetMissingPersistedCandlesRequest\x1a*.invest.GetMissingPersistedCandlesResponse\"\x00\x12H\n\x0bLoadCandles\x12\x1a.invest.LoadCandlesRequest\x1a\x1b.invest.LoadCandlesResponse\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0cinvest.proto\x12\x06invest\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa8\x01\n\x18GetInstrumentStatRequest\x12\x15\n\rinstrument_id\x18\x01 \x01(\t\x12#\n\tstat_type\x18\x02 \x01(\x0e\x32\x10.invest.StatType\x12(\n\x04\x66rom\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\"/\n\x19GetInstrumentStatResponse\x12\x12\n\nstat_value\x18\x01 \x01(\x01\"N\n\x1fGetSupportedInstrumentsResponse\x12+\n\x0binstruments\x18\x01 \x03(\x0b\x32\x16.invest.InstrumentInfo\"\xb4\x01\n\x0eInstrumentInfo\x12\n\n\x02id\x18\x01 \x01(\t\x12*\n\x04\x66igi\x18\x02 \x01(\x0b\x32\x1c.google.protobuf.StringValue\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x0b\n\x03lot\x18\x04 \x01(\x05\x12\x10\n\x08\x63urrency\x18\x05 \x01(\t\x12\x0e\n\x06sector\x18\x06 \x01(\t\x12\x15\n\rbuy_available\x18\x07 \x01(\x08\x12\x16\n\x0esell_available\x18\x08 \x01(\x08*\x9c\x02\n\x08StatType\x12\x14\n\x10StatType_Unknown\x10\x00\x12\x1f\n\x1bStatType_BollingerBandLower\x10\x01\x12 \n\x1cStatType_BollingerBandMiddle\x10\x02\x12\x1f\n\x1bStatType_BollingerBandUpper\x10\x03\x12%\n!StatType_ExponentialMovingAverage\x10\x04\x12\"\n\x1eStatType_RelativeStrengthIndex\x10\x05\x12/\n+StatType_MovingAverageConvergenceDivergence\x10\x06\x12\x1a\n\x16StatType_MovingAverage\x10\x07\x32\xc9\x01\n\rInvestService\x12\\\n\x17GetSupportedInstruments\x12\x16.google.protobuf.Empty\x1a\'.invest.GetSupportedInstrumentsResponse\"\x00\x12Z\n\x11GetInstrumentStat\x12 .invest.GetInstrumentStatRequest\x1a!.invest.GetInstrumentStatResponse\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'invest_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_STATTYPE']._serialized_start=1528
-  _globals['_STATTYPE']._serialized_end=1812
-  _globals['_TIMEFRAME']._serialized_start=1815
-  _globals['_TIMEFRAME']._serialized_end=1953
-  _globals['_LOADCANDLESREQUEST']._serialized_start=119
-  _globals['_LOADCANDLESREQUEST']._serialized_end=282
-  _globals['_LOADCANDLESRESPONSE']._serialized_start=284
-  _globals['_LOADCANDLESRESPONSE']._serialized_end=335
-  _globals['_GETMISSINGPERSISTEDCANDLESREQUEST']._serialized_start=338
-  _globals['_GETMISSINGPERSISTEDCANDLESREQUEST']._serialized_end=516
-  _globals['_GETMISSINGPERSISTEDCANDLESRESPONSE']._serialized_start=518
-  _globals['_GETMISSINGPERSISTEDCANDLESRESPONSE']._serialized_end=606
-  _globals['_MISSINGINTERVAL']._serialized_start=608
-  _globals['_MISSINGINTERVAL']._serialized_end=709
-  _globals['_GETCANDLESREQUEST']._serialized_start=712
-  _globals['_GETCANDLESREQUEST']._serialized_end=874
-  _globals['_GETCANDLESRESPONSE']._serialized_start=876
-  _globals['_GETCANDLESRESPONSE']._serialized_end=929
-  _globals['_CANDLE']._serialized_start=931
-  _globals['_CANDLE']._serialized_end=1042
-  _globals['_GETINSTRUMENTSTATREQUEST']._serialized_start=1045
-  _globals['_GETINSTRUMENTSTATREQUEST']._serialized_end=1213
-  _globals['_GETINSTRUMENTSTATRESPONSE']._serialized_start=1215
-  _globals['_GETINSTRUMENTSTATRESPONSE']._serialized_end=1262
-  _globals['_GETSUPPORTEDINSTRUMENTSRESPONSE']._serialized_start=1264
-  _globals['_GETSUPPORTEDINSTRUMENTSRESPONSE']._serialized_end=1342
-  _globals['_INSTRUMENTINFO']._serialized_start=1345
-  _globals['_INSTRUMENTINFO']._serialized_end=1525
-  _globals['_INVESTSERVICE']._serialized_start=1956
-  _globals['_INVESTSERVICE']._serialized_end=2421
+  _globals['_STATTYPE']._serialized_start=602
+  _globals['_STATTYPE']._serialized_end=886
+  _globals['_GETINSTRUMENTSTATREQUEST']._serialized_start=119
+  _globals['_GETINSTRUMENTSTATREQUEST']._serialized_end=287
+  _globals['_GETINSTRUMENTSTATRESPONSE']._serialized_start=289
+  _globals['_GETINSTRUMENTSTATRESPONSE']._serialized_end=336
+  _globals['_GETSUPPORTEDINSTRUMENTSRESPONSE']._serialized_start=338
+  _globals['_GETSUPPORTEDINSTRUMENTSRESPONSE']._serialized_end=416
+  _globals['_INSTRUMENTINFO']._serialized_start=419
+  _globals['_INSTRUMENTINFO']._serialized_end=599
+  _globals['_INVESTSERVICE']._serialized_start=889
+  _globals['_INVESTSERVICE']._serialized_end=1090
 # @@protoc_insertion_point(module_scope)

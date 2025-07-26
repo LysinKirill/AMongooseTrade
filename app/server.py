@@ -10,16 +10,19 @@ from app.configuration import Settings, SupportedInstrumentsOptions
 from app.grpcServices.InvestGrpcService import InvestGrpcService
 from app.grpcServices.ModelGrpcService import ModelGrpcService
 from app.grpcServices.BacktestGrpcService import BacktestGrpcService
+from app.grpcServices.TradingDataGrpcService import TradingDataGrpcService
 from app.interceptors.ContextInterceptor import ContextInterceptor
 from app.proto import (
     user_pb2_grpc,
     invest_pb2_grpc,
     model_pb2_grpc,
-    backtest_pb2_grpc
+    backtest_pb2_grpc,
+    trading_data_pb2_grpc
 )
 from app.grpcServices.UserGrpcService import UserGrpcService
 from app.services.BacktestService import BacktestService
 from app.services.InvestService import InvestService
+from app.services.TradingDataService import TradingDataService
 from app.services.ModelExecutionService import ModelExecutionService
 from app.services.ModelService import ModelService
 from app.services.UserService import UserService
@@ -146,6 +149,7 @@ class Container(containers.DeclarativeContainer):
         claim_values_service=claim_values_service,
         user_repository=user_repository,
     )
+
     user_service = providers.Factory(
         UserService,
         user_client=user_client,
@@ -153,13 +157,20 @@ class Container(containers.DeclarativeContainer):
         user_repository=user_repository,
         jwt_secret=jwt_secret,
     )
+
     invest_service = providers.Factory(
         InvestService,
         instruments_client=instruments_client,
         marketdata_client=marketdata_client,
-        supported_instruments_options=supported_instruments_options,
-        candle_repository=candle_repository
+        supported_instruments_options=supported_instruments_options
     )
+
+    trading_data_service = providers.Factory(
+        TradingDataService,
+        marketdata_client=marketdata_client,
+        candle_repository=candle_repository,
+    )
+
     model_service = providers.Factory(
         ModelService,
         model_repository=model_repository,
@@ -219,6 +230,11 @@ class Container(containers.DeclarativeContainer):
         BacktestGrpcService,
         claim_values_service=claim_values_service,
         backtest_service=backtest_service
+    )
+    trading_data_grpc_service = providers.Factory(
+        TradingDataGrpcService,
+        claim_values_service=claim_values_service,
+        trading_data_service=trading_data_service
     )
 
     model_execution_worker = providers.Factory(
@@ -294,6 +310,9 @@ def register_grpc_services(container: Container, server: grpc.Server):
 
     backtest_grpc_service = container.backtest_grpc_service()
     backtest_pb2_grpc.add_BacktestServiceServicer_to_server(backtest_grpc_service, server)
+
+    trading_data_grpc_service = container.trading_data_grpc_service()
+    trading_data_pb2_grpc.add_TradingDataServiceServicer_to_server(trading_data_grpc_service, server)
 
 
 if __name__ == '__main__':
