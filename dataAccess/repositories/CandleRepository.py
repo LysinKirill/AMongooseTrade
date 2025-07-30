@@ -90,12 +90,16 @@ class CandleRepository(ICandleRepository):
                     END AS bucket_interval
             ),
             time_buckets AS (
-                SELECT generate_series(
-                    params.start_time,
-                    params.end_time,
-                    params.bucket_interval
-                ) AS bucket_start
-                FROM params
+                SELECT 
+                    date_trunc('minute', bucket_start_exact) AS bucket_start
+                FROM (
+                    SELECT generate_series(
+                        params.start_time,
+                        params.end_time,
+                        params.bucket_interval
+                    ) AS bucket_start_exact
+                    FROM params
+                ) t
             ),
             existing_buckets AS (
                 SELECT DISTINCT date_trunc('minute', c.timestamp) AS bucket_start
@@ -135,8 +139,8 @@ class CandleRepository(ICandleRepository):
             'instrument_id': instrument_id,
             'from_': from_,
             'to': to,
-            'interval': interval_map[timeframe],
-            'timeframe': timeframe_db_map[timeframe],
+            'interval': CandleRepository._interval_map[timeframe],
+            'timeframe': CandleRepository._timeframe_db_map[timeframe],
             'timeframe_trunc': self._get_trunc_function(timeframe)
         }
 

@@ -48,7 +48,7 @@ class TradingDataGrpcService(trading_data_pb2_grpc.TradingDataServiceServicer):
         )
         response = await self.trading_data_service.persist_candles(request_model)
 
-        return trading_data_pb2.PersistCandlesResponse(
+        return trading_data_pb2.LoadCandlesResponse(
             external_calls_count=response.external_calls_count
         )
 
