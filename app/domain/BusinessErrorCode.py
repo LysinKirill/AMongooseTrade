@@ -13,3 +13,5 @@ class BusinessErrorCode(Enum):
     InvestApiKeyNotSet = 7
     AccountAlreadyExists = 8
     AmbiguousInstrument = 9
+    InvestAccountNotFound = 10
+    IncompletePortfolio = 11

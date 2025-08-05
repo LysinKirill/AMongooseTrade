@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 from pydapper.commands import CommandsAsync
 from dataAccess.interfaces.IExecutionRepository import IExecutionRepository, ExecutionRecord, ExecutionStatus
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
-from dataAccess.models.common.ModelInfo import ModelInfo
-from dataAccess.models.common.UserInfo import UserInfo
+from dataAccess.models.model.ModelInfo import ModelInfo
+from dataAccess.models.user.UserInfo import UserInfo
 
 
 class ExecutionRepository(IExecutionRepository):

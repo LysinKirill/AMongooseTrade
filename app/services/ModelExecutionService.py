@@ -22,8 +22,8 @@ from app.mappers.domain_dal.CommonMapper import CommonMapper
 from dataAccess.interfaces.IExecutionRepository import IExecutionRepository
 from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.IUserRepository import IUserRepository
-from dataAccess.models.common.ModelInfo import ModelInfo
-from dataAccess.models.common.UserInfo import UserInfo
+from dataAccess.models.model.ModelInfo import ModelInfo
+from dataAccess.models.user.UserInfo import UserInfo
 from dataAccess.models.execution.ExecutionRecord import ExecutionRecord
 from dataAccess.models.execution.ExecutionStatus import ExecutionStatus
 from dataAccess.models.model.GetModelResponse import GetModelResponse

@@ -20,7 +20,7 @@ from typing import TypeVar
 T = TypeVar('T')
 
 
-class PgModelRepository(IModelRepository):
+class ModelRepository(IModelRepository):
     def __init__(self, connection_provider: IPgConnectionProvider):
         self.connection_provider = connection_provider
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -130,12 +130,12 @@ class PgModelRepository(IModelRepository):
                 return None
 
             if model_for_init is None:
-                config_class = PgModelRepository._get_configuration_class_by_type(record['model_type'])
-                full_model_info = PgModelRepository._load_dataclass(
+                config_class = ModelRepository._get_configuration_class_by_type(record['model_type'])
+                full_model_info = ModelRepository._load_dataclass(
                     FullModelInfo,
                     json.loads(record['config']),
                     model_configuration=config_class)
-                model_cls = PgModelRepository._get_model_class_by_type(record['model_type'])
+                model_cls = ModelRepository._get_model_class_by_type(record['model_type'])
                 model_for_init = model_cls(full_model_info).to(self.device)
 
 
@@ -221,9 +221,9 @@ class PgModelRepository(IModelRepository):
                     converted[field.name] = datetime.fromisoformat(value) if isinstance(value, str) else value
 
                 elif is_dataclass(field.type):
-                    converted[field.name] = PgModelRepository._load_dataclass(field.type, value)
+                    converted[field.name] = ModelRepository._load_dataclass(field.type, value)
                 elif is_dataclass(field_types.get(field.name)):
-                    converted[field.name] = PgModelRepository._load_dataclass(field_types.get(field.name), value)
+                    converted[field.name] = ModelRepository._load_dataclass(field_types.get(field.name), value)
                 elif hasattr(field.type, "__origin__") and field.type.__origin__ is list:
                     if field.type.__args__[0] is float:
                         converted[field.name] = [float(x) for x in value]

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
-from dataAccess.models.common.ModelInfo import ModelInfo
-from dataAccess.models.common.UserInfo import UserInfo
+from dataAccess.models.model.ModelInfo import ModelInfo
+from dataAccess.models.user.UserInfo import UserInfo
 from dataAccess.models.execution.ExecutionStatus import ExecutionStatus
 
 

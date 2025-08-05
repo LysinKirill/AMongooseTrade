@@ -1,6 +1,6 @@
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
 from app.domain.models.user.UserInfoModel import UserInfoModel
-from dataAccess.models.common.UserInfo import UserInfo
+from dataAccess.models.user.UserInfo import UserInfo
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 
 

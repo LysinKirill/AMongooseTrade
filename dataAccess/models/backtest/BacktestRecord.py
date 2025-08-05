@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from dataAccess.models.backtest.BacktestStatus import BacktestStatus
-from dataAccess.models.common.UserInfo import UserInfo
+from dataAccess.models.user.UserInfo import UserInfo
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 
 

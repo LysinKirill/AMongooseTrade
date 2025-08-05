@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from torch.utils.data import DataLoader
 from pandas import DataFrame
 from app.infrastructure.encoders.DateTimeEncoder import DateTimeEncoder
-from dataAccess.PgModelRepository import PgModelRepository
+from dataAccess.repositories.ModelRepository import ModelRepository
 from dataAccess.PgConnectionProvider import PgConnectionProvider
 from ml.configuration.FullModelInfo import FullModelInfo
 from ml.SequenceDataset import SequenceDataset
@@ -61,7 +61,7 @@ class TrainingPipeline:
             port=int(os.getenv('PYTHON_DB_PORT')),
             db=os.getenv('PYTHON_DB_NAME')
         )
-        self.model_repository = PgModelRepository(
+        self.model_repository = ModelRepository(
             connection_provider=pg_connection_provider
         )
 

@@ -34,7 +34,7 @@ class UserClient(BaseClient):
             return response
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.UNAUTHENTICATED:
-                raise NoAccountsExistException("No invest accounts for user found.")
+                raise NoAccountsExistException()
             raise
 
 

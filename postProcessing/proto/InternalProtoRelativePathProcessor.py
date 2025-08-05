@@ -10,6 +10,7 @@ class InternalProtoRelativePathProcessor(ProtoProcessorBase):
                 "import invest_pb2",
                 "import model_pb2",
                 "import backtest_pb2",
+                "import trading_data_pb2"
             ],
             files_dir="app/proto",
             new_prefix="from app.proto"

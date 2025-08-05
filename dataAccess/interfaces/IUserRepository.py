@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from dataAccess.models.common.UserInfo import UserInfo
+from dataAccess.models.user.UserInfo import UserInfo
 
 
 class IUserRepository(ABC):

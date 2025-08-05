@@ -5,7 +5,7 @@ import bcrypt
 
 from app.domain.exceptions.authorization.UnauthorizedException import UnauthorizedException
 from app.domain.exceptions.user.AccountAlreadyExistsException import AccountAlreadyExistsException
-from app.domain.exceptions.user.MissingValueException import MissingValueException
+from app.domain.exceptions.user.IncompletePortfolioException import IncompletePortfolioException
 from app.domain.exceptions.user.NoAccountsExistException import NoAccountsExistException
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
 from app.domain.exceptions.validation.ValidationException import ValidationException
@@ -89,7 +89,7 @@ class UserService(IUserService):
         accounts = list(map(UserService.__get_account, api_response.accounts))
 
         if not accounts:
-            raise NoAccountsExistException("No invest accounts for user found.")
+            raise NoAccountsExistException()
 
         accounts = list(sorted(accounts, key=lambda account: account.opened_date))
         first_account = accounts[0]
@@ -107,13 +107,13 @@ class UserService(IUserService):
         ))).accounts
 
         if not accounts:
-            raise NoAccountsExistException("No invest accounts for user found.")
+            raise NoAccountsExistException()
 
         accounts = list(sorted(accounts, key=lambda account: account.opened_date))
         first_account = accounts[0]
         operations_client_response = await self.operations_client.get_portfolio(first_account.id)
         if not operations_client_response:
-            raise MissingValueException("Client returned portfolio with some required fields missing.")
+            raise IncompletePortfolioException("Client returned portfolio with some required fields missing.")
 
         return operations_client_response
 

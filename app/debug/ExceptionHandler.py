@@ -1,12 +1,10 @@
-from functools import wraps
-import grpc
-import sys
 import logging
+import sys
+import grpc
+from functools import wraps
 from app.domain.BusinessErrorCode import BusinessErrorCode
 from app.domain.BusinessException import BusinessException
 from app.domain.exceptions.authorization.UnauthorizedException import UnauthorizedException
-from app.domain.exceptions.user.MissingValueException import MissingValueException
-from app.domain.exceptions.user.NoAccountsExistException import NoAccountsExistException
 from app.domain.exceptions.validation.ValidationException import ValidationException
 
 logging.basicConfig(
@@ -25,9 +23,6 @@ def exception_handler(func):
         except UnauthorizedException as e:
             logger.warning(f"Unauthorized exception when trying to execute {func.__name__}")
             await context.abort(grpc.StatusCode.UNAUTHENTICATED, f"{str(e)}")
-        except (NoAccountsExistException, MissingValueException) as e:
-            logger.warning(f"Business exception in {func.__name__}: {str(e)}")
-            await context.abort(grpc.StatusCode.NOT_FOUND, str(e))
         except ValidationException as e:
             logger.warning(f"Validation exception in {func.__name__}: {str(e)}")
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"{e}; Validation error code: {e.code}")
@@ -35,6 +30,10 @@ def exception_handler(func):
             logger.warning(f"Business exception in {func.__name__}: {str(e)}")
             await context.abort(_business_error_code_to_grpc(e.code), f"{e}; Business error code: {e.code}")
         except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.UNAVAILABLE:
+                error_message = "Unable to connect to T-invest client. Check your network connection and try again."
+                logger.warning(error_message)
+                await context.abort(grpc.StatusCode.UNAVAILABLE, error_message)
             logger.error(
                 f"RPC Error in {func.__name__}: {str(e)}",
                 exc_info=True
