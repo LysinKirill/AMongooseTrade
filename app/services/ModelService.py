@@ -2,6 +2,8 @@ from typing import Any
 
 from app.domain.exceptions.model.ModelKindResolveFailedException import ModelKindResolveFailedException
 from app.domain.exceptions.model.TrainingSessionNotFoundException import TrainingSessionNotFoundException
+from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
+from app.domain.exceptions.validation.ValidationException import ValidationException
 from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
 from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
@@ -47,6 +49,11 @@ class ModelService(IModelService):
         return GetAllModelsInfoResponseModel(models=list(map(ModelService._get_domain_model, response.models)))
 
     async def start_model_training(self, request: StartTrainingRequestModel) -> TrainingSessionId:
+        if request.train_period_start >= request.train_period_end:
+            raise ValidationException(ValidationErrorCode.StartTimestampShouldPrecedeEnd, "Train period start must be before the end of training period")
+        if len(request.model_name) <= 0:
+            raise ValidationException(ValidationErrorCode.MinimumLengthNotReached, "Model name cannot be empty")
+
         training_session_id = await self.training_session_repository.create_training_session(
             instrument_id=request.instrument_id,
             model_name=request.model_name,

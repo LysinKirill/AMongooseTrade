@@ -85,16 +85,11 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
     @request_response_logging()
     @jwt_authorization
     async def StartTraining(self, request, context) -> model_pb2.StartTrainingResponse:
-        if request.train_period_start >= request.train_period_end:
-            raise ValidationException(ValidationErrorCode.StartTimestampShouldPrecedeEnd, "Train period start must be before the end of training period")
-        if len(request.model_name) <= 0:
-            raise ValidationException(ValidationErrorCode.MinimumLengthNotReached, "Model name cannot be empty")
-
         start_model_training_request = StartTrainingRequestModel(
             instrument_id=request.instrument_id,
             candle_interval=request.candle_interval,
-            train_period_start=request.train_period_start,
-            train_period_end=request.train_period_end,
+            train_period_start=request.train_period_start.ToDatetime(),
+            train_period_end=request.train_period_end.ToDatetime(),
             model_name=request.model_name,
             model_kind=ModelGrpcService._get_domain_model_kind(request.model_kind),
         )
@@ -178,7 +173,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
         match model_kind:
             case LstmModelKindModel():
                 model_kind: LstmModelKindModel
-                message.kind.lstm = model_pb2.LstmModelKind(
+                message.lstm = model_pb2.LstmModelKind(
                     hidden_size = model_kind.hidden_size,
                     num_layers = model_kind.num_layers,
                 )
@@ -205,14 +200,14 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
 
     @staticmethod
     def _get_domain_model_kind(model_kind: model_pb2.ModelKind) -> ModelKindModel:
-        match model_kind.kind.WhichOneof('model_kind'):
+        match model_kind.WhichOneof('kind'):
             case "lstm":
-                lstm = model_kind.kind.lstm
+                lstm = model_kind.lstm
                 return LstmModelKindModel(
                     hidden_size=lstm.hidden_size,
                     num_layers=lstm.num_layers,
                 )
-            case _: raise ValueError(f"Model kind {model_kind.kind.WhichOneof('model_kind')} is not supported")
+            case _: raise ValueError(f"Model kind {model_kind.WhichOneof('kind')} is not supported")
 
     @staticmethod
     def _get_domain_training_session_status(training_status: model_pb2.TrainingSessionStatus) -> TrainingSessionStatusModel:
