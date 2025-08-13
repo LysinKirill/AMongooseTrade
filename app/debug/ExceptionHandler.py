@@ -64,5 +64,9 @@ def _business_error_code_to_grpc(code: BusinessErrorCode):
         case BusinessErrorCode.InvestApiKeyNotSet:              return grpc.StatusCode.PERMISSION_DENIED
         case BusinessErrorCode.AccountAlreadyExists:            return grpc.StatusCode.ALREADY_EXISTS
         case BusinessErrorCode.AmbiguousInstrument:             return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.InvestAccountNotFound:           return grpc.StatusCode.NOT_FOUND
+        case BusinessErrorCode.IncompletePortfolio:             return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.ModelKindResolveFailed:          return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.TrainingSessionNotFound:         return grpc.StatusCode.NOT_FOUND
 
     return grpc.StatusCode.UNKNOWN

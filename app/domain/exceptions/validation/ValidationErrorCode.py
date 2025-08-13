@@ -10,3 +10,4 @@ class ValidationErrorCode(Enum):
     EmailCannotBeEmpty = 5
     EmailMaxLengthExceeded = 6
     InvalidEmailFormat = 7
+    StartTimestampShouldPrecedeEnd = 8
