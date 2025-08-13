@@ -60,6 +60,21 @@ class ModelServiceStub(object):
                 request_serializer=model__pb2.GetExecutionInfoRequest.SerializeToString,
                 response_deserializer=model__pb2.ExecutionInfo.FromString,
                 _registered_method=True)
+        self.StartTraining = channel.unary_unary(
+                '/model.ModelService/StartTraining',
+                request_serializer=model__pb2.StartTrainingRequest.SerializeToString,
+                response_deserializer=model__pb2.StartTrainingResponse.FromString,
+                _registered_method=True)
+        self.GetTrainingSession = channel.unary_unary(
+                '/model.ModelService/GetTrainingSession',
+                request_serializer=model__pb2.GetTrainingSessionRequest.SerializeToString,
+                response_deserializer=model__pb2.TrainingSession.FromString,
+                _registered_method=True)
+        self.GetTrainingSessionsByStatus = channel.unary_unary(
+                '/model.ModelService/GetTrainingSessionsByStatus',
+                request_serializer=model__pb2.GetTrainingSessionsByStatusRequest.SerializeToString,
+                response_deserializer=model__pb2.GetTrainingSessionsByStatusResponse.FromString,
+                _registered_method=True)
 
 
 class ModelServiceServicer(object):
@@ -95,6 +110,24 @@ class ModelServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def StartTraining(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetTrainingSession(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetTrainingSessionsByStatus(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_ModelServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -122,6 +155,21 @@ def add_ModelServiceServicer_to_server(servicer, server):
                     servicer.GetExecutionInfo,
                     request_deserializer=model__pb2.GetExecutionInfoRequest.FromString,
                     response_serializer=model__pb2.ExecutionInfo.SerializeToString,
+            ),
+            'StartTraining': grpc.unary_unary_rpc_method_handler(
+                    servicer.StartTraining,
+                    request_deserializer=model__pb2.StartTrainingRequest.FromString,
+                    response_serializer=model__pb2.StartTrainingResponse.SerializeToString,
+            ),
+            'GetTrainingSession': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetTrainingSession,
+                    request_deserializer=model__pb2.GetTrainingSessionRequest.FromString,
+                    response_serializer=model__pb2.TrainingSession.SerializeToString,
+            ),
+            'GetTrainingSessionsByStatus': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetTrainingSessionsByStatus,
+                    request_deserializer=model__pb2.GetTrainingSessionsByStatusRequest.FromString,
+                    response_serializer=model__pb2.GetTrainingSessionsByStatusResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -259,6 +307,87 @@ class ModelService(object):
             '/model.ModelService/GetExecutionInfo',
             model__pb2.GetExecutionInfoRequest.SerializeToString,
             model__pb2.ExecutionInfo.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def StartTraining(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/model.ModelService/StartTraining',
+            model__pb2.StartTrainingRequest.SerializeToString,
+            model__pb2.StartTrainingResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetTrainingSession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/model.ModelService/GetTrainingSession',
+            model__pb2.GetTrainingSessionRequest.SerializeToString,
+            model__pb2.TrainingSession.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetTrainingSessionsByStatus(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/model.ModelService/GetTrainingSessionsByStatus',
+            model__pb2.GetTrainingSessionsByStatusRequest.SerializeToString,
+            model__pb2.GetTrainingSessionsByStatusResponse.FromString,
             options,
             channel_credentials,
             insecure,

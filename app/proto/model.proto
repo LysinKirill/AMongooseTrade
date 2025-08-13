@@ -4,6 +4,7 @@ package model;
 
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
 
 service ModelService {
   rpc GetAllModels(google.protobuf.Empty) returns (GetAllModelsResponse) {}
@@ -11,6 +12,70 @@ service ModelService {
   rpc StopExecution(StopExecutionRequest) returns (google.protobuf.Empty) {}
   rpc GetExecutionStatus(GetExecutionStatusRequest) returns (GetExecutionStatusResponse) {}
   rpc GetExecutionInfo(GetExecutionInfoRequest) returns (ExecutionInfo) {}
+  rpc StartTraining(StartTrainingRequest) returns (StartTrainingResponse) {}
+  rpc GetTrainingSession(GetTrainingSessionRequest) returns (TrainingSession) {}
+  rpc GetTrainingSessionsByStatus(GetTrainingSessionsByStatusRequest) returns (GetTrainingSessionsByStatusResponse) {}
+}
+
+message GetTrainingSessionsByStatusRequest {
+  TrainingSessionStatus status = 1;
+}
+
+message GetTrainingSessionsByStatusResponse {
+  repeated TrainingSession sessions = 1;
+}
+
+message ModelKind {
+  oneof kind {
+    LstmModelKind lstm = 1;
+  }
+}
+
+message TrainingSession {
+  int64 id = 1;
+  string instrument_id = 2;
+  TrainingSessionStatus status = 3;
+  google.protobuf.Timestamp started_at = 4;
+  google.protobuf.Timestamp finished_at = 5;
+  google.protobuf.Timestamp train_period_start = 6;
+  google.protobuf.Timestamp train_period_end = 7;
+  string model_name = 8;
+  google.protobuf.Int64Value created_model_id = 9;
+  ModelKind model_kind = 10;
+}
+
+enum TrainingSessionStatus {
+  TrainingSessionStatus_Unknown = 0;
+  TrainingSessionStatus_Pending = 1;
+  TrainingSessionStatus_Running = 2;
+  TrainingSessionStatus_Failed = 3;
+  TrainingSessionStatus_Completed = 4;
+  TrainingSessionStatus_Cancelled = 5;
+}
+
+message GetTrainingSessionRequest {
+  int64 training_session_id = 1;
+}
+
+message StartTrainingRequest {
+  string instrument_id = 1;
+  CandleInterval candle_interval = 2;
+  google.protobuf.Timestamp train_period_start = 3;
+  google.protobuf.Timestamp train_period_end = 4;
+  string model_name = 5;
+  ModelKind model_kind = 6;
+}
+
+enum CandleInterval {
+  CandleInterval_Unknown = 0;
+  CandleInterval_OneMinute = 1;
+  CandleInterval_FiveMinutes = 2;
+  CandleInterval_ThirtyMinutes = 3;
+  CandleInterval_OneHour = 4;
+}
+
+message StartTrainingResponse {
+  int64 training_session_id = 1;
 }
 
 message GetExecutionInfoRequest {
@@ -77,4 +142,9 @@ message ShortModelInfo {
   string name = 3;
   string type = 4;
   google.protobuf.Timestamp created_at = 5;
+}
+
+message LstmModelKind {
+  int32 hidden_size = 1;
+  int32 num_layers = 2;
 }
