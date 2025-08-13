@@ -33,6 +33,7 @@ from app.workers.ModelExecutionWorker import ModelExecutionWorker
 from dataAccess.repositories.BacktestRepository import BacktestRepository
 from dataAccess.repositories.CandleRepository import CandleRepository
 from dataAccess.repositories.ExecutionRepository import ExecutionRepository
+from dataAccess.repositories.TrainingSessionRepository import TrainingSessionRepository
 from dataAccess.repositories.UserRepository import UserRepository
 from dataAccess.repositories.ModelRepository import ModelRepository
 from dataAccess.PgConnectionProvider import PgConnectionProvider
@@ -125,6 +126,11 @@ class Container(containers.DeclarativeContainer):
         connection_provider=pg_connection_provider
     )
 
+    training_session_repository = providers.Factory(
+        TrainingSessionRepository,
+        connection_provider=pg_connection_provider
+    )
+
     user_client = providers.Factory(
         UserClient,
         endpoint=t_api_endpoint,
@@ -174,6 +180,7 @@ class Container(containers.DeclarativeContainer):
     model_service = providers.Factory(
         ModelService,
         model_repository=model_repository,
+        training_session_repository=training_session_repository
     )
     candle_generator_factory = providers.Singleton(
         ApiCandleGenerator,

@@ -1,3 +1,4 @@
+from google.protobuf import empty_pb2
 from app.debug.ExceptionHandler import exception_handler
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
 from app.domain.exceptions.validation.ValidationException import ValidationException
@@ -5,6 +6,11 @@ from app.domain.models.execution.ExecutionModel import ExecutionModel
 from app.domain.models.execution.ExecutionStatusModel import ExecutionStatusModel
 from app.domain.models.execution.requests.CreateExecutionRequestModel import CreateExecutionRequestModel
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
+from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
+from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
+from app.domain.models.ml_model.model_kind import ModelKindModel
+from app.domain.models.ml_model.model_kind.LstmModelKindModel import LstmModelKindModel
+from app.domain.models.ml_model.requests.StartTrainingRequestModel import StartTrainingRequestModel
 from app.domain.models.user.UserInfoModel import UserInfoModel
 from app.domain.services.IClaimValuesService import IClaimValuesService
 from app.domain.services.IModelExecutionService import IModelExecutionService
@@ -12,7 +18,6 @@ from app.domain.services.IModelService import IModelService
 from app.infrastructure.JwtAuthorizationDecorator import jwt_authorization
 from app.infrastructure.RequestResponseLogging import request_response_logging
 from app.proto import model_pb2, model_pb2_grpc
-from google.protobuf import empty_pb2
 
 
 class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
@@ -76,9 +81,48 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
         await self.model_execution_service.stop_execution(request.execution_id)
         return empty_pb2.Empty()
 
+    @exception_handler
+    @request_response_logging()
+    @jwt_authorization
+    async def StartTraining(self, request, context) -> model_pb2.StartTrainingResponse:
+        if request.train_period_start >= request.train_period_end:
+            raise ValidationException(ValidationErrorCode.StartTimestampShouldPrecedeEnd, "Train period start must be before the end of training period")
+        if len(request.model_name) <= 0:
+            raise ValidationException(ValidationErrorCode.MinimumLengthNotReached, "Model name cannot be empty")
+
+        start_model_training_request = StartTrainingRequestModel(
+            instrument_id=request.instrument_id,
+            candle_interval=request.candle_interval,
+            train_period_start=request.train_period_start,
+            train_period_end=request.train_period_end,
+            model_name=request.model_name,
+            model_kind=ModelGrpcService._get_domain_model_kind(request.model_kind),
+        )
+        started_training_session_id = await self.model_service.start_model_training(start_model_training_request)
+        return model_pb2.StartTrainingResponse(training_session_id=started_training_session_id)
+
+    @exception_handler
+    @request_response_logging()
+    @jwt_authorization
+    async def GetTrainingSession(self, request: model_pb2.GetTrainingSessionRequest, context) -> model_pb2.TrainingSession:
+        training_session = await self.model_service.get_training_session(request.training_session_id)
+        return ModelGrpcService._get_grpc_training_session(training_session)
+
+    @exception_handler
+    @request_response_logging()
+    @jwt_authorization
+    async def GetTrainingSessionsByStatus(
+            self,
+            request: model_pb2.GetTrainingSessionsByStatusRequest,
+            context
+    ) -> model_pb2.GetTrainingSessionsByStatusResponse:
+        response = await self.model_service.get_training_sessions_by_status(ModelGrpcService._get_domain_training_session_status(request.status))
+        return model_pb2.GetTrainingSessionsByStatusResponse(
+            sessions=list(map(ModelGrpcService._get_grpc_training_session, response.sessions))
+        )
 
     @staticmethod
-    def _get_ml_model_info_from_model(model_info: ShortModelInfoModel):
+    def _get_ml_model_info_from_model(model_info: ShortModelInfoModel) -> model_pb2.ShortModelInfo:
         return model_pb2.ShortModelInfo(
             id=model_info.id,
             instrument_id=model_info.instrument_id,
@@ -88,7 +132,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
         )
 
     @staticmethod
-    def _get_grpc_execution_status(domain_execution_status: ExecutionStatusModel):
+    def _get_grpc_execution_status(domain_execution_status: ExecutionStatusModel) -> model_pb2.ExecutionStatus:
         match domain_execution_status:
             case ExecutionStatusModel.UNKNOWN: return model_pb2.ExecutionStatus.ExecutionStatus_Unknown
             case ExecutionStatusModel.PENDING: return model_pb2.ExecutionStatus.ExecutionStatus_Pending
@@ -99,7 +143,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
         return model_pb2.ExecutionStatus.ExecutionStatus_Unknown
 
     @staticmethod
-    def _get_grpc_execution(domain_execution: ExecutionModel):
+    def _get_grpc_execution(domain_execution: ExecutionModel) -> model_pb2.ExecutionInfo:
         return model_pb2.ExecutionInfo(
             execution_id=domain_execution.id,
             status=ModelGrpcService._get_grpc_execution_status(domain_execution.status),
@@ -113,10 +157,69 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             model_info=ModelGrpcService._get_ml_model_info_from_model(domain_execution.model_info),
         )
 
+    @staticmethod
+    def _get_grpc_training_session(domain_session: TrainingSessionModel) -> model_pb2.TrainingSession:
+        return model_pb2.TrainingSession(
+            id = domain_session.id,
+            instrument_id = domain_session.instrument_id,
+            status = ModelGrpcService._get_grpc_training_status(domain_session.status),
+            started_at = domain_session.started_at,
+            finished_at = domain_session.finished_at,
+            train_period_start = domain_session.train_period_start,
+            train_period_end = domain_session.train_period_end,
+            model_name = domain_session.model_name,
+            created_model_id = domain_session.created_model_id,
+            model_kind = ModelGrpcService._get_grpc_model_kind(domain_session.model_kind),
+        )
 
     @staticmethod
-    def _get_grpc_user_info(user_info: UserInfoModel):
+    def _get_grpc_model_kind(model_kind: ModelKindModel) -> model_pb2.ModelKind:
+        message = model_pb2.ModelKind()
+        match model_kind:
+            case LstmModelKindModel():
+                model_kind: LstmModelKindModel
+                message.kind.lstm = model_pb2.LstmModelKind(
+                    hidden_size = model_kind.hidden_size,
+                    num_layers = model_kind.num_layers,
+                )
+            case _:
+                raise ValueError(f"Unable to map {model_kind} to proto ModelKind")
+        return message
+
+    @staticmethod
+    def _get_grpc_training_status(domain_status: TrainingSessionStatusModel) -> model_pb2.TrainingSessionStatus:
+        match domain_status:
+            case TrainingSessionStatusModel.PENDING:    return model_pb2.TrainingSessionStatus.TrainingSessionStatus_Pending
+            case TrainingSessionStatusModel.RUNNING:    return model_pb2.TrainingSessionStatus.TrainingSessionStatus_Running
+            case TrainingSessionStatusModel.COMPLETED:  return model_pb2.TrainingSessionStatus.TrainingSessionStatus_Completed
+            case TrainingSessionStatusModel.FAILED:     return model_pb2.TrainingSessionStatus.TrainingSessionStatus_Failed
+            case TrainingSessionStatusModel.CANCELLED:  return model_pb2.TrainingSessionStatus.TrainingSessionStatus_Cancelled
+        return model_pb2.TrainingSessionStatus.TrainingSessionStatus_Unknown
+
+    @staticmethod
+    def _get_grpc_user_info(user_info: UserInfoModel) -> model_pb2.UserInfo:
         return model_pb2.UserInfo(
             id=user_info.id,
             email=user_info.email,
         )
+
+    @staticmethod
+    def _get_domain_model_kind(model_kind: model_pb2.ModelKind) -> ModelKindModel:
+        match model_kind.kind.WhichOneof('model_kind'):
+            case "lstm":
+                lstm = model_kind.kind.lstm
+                return LstmModelKindModel(
+                    hidden_size=lstm.hidden_size,
+                    num_layers=lstm.num_layers,
+                )
+            case _: raise ValueError(f"Model kind {model_kind.kind.WhichOneof('model_kind')} is not supported")
+
+    @staticmethod
+    def _get_domain_training_session_status(training_status: model_pb2.TrainingSessionStatus) -> TrainingSessionStatusModel:
+        match training_status:
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Pending: return TrainingSessionStatusModel.PENDING
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Running: return TrainingSessionStatusModel.RUNNING
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Failed: return TrainingSessionStatusModel.FAILED
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Completed: return TrainingSessionStatusModel.COMPLETED
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Cancelled: return TrainingSessionStatusModel.CANCELLED
+        raise ValueError(f"Training session status {training_status} is not supported")
