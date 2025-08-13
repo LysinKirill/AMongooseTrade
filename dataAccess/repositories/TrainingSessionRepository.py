@@ -1,0 +1,123 @@
+import json
+from datetime import datetime
+from typing import Any
+from pydapper.commands import CommandsAsync
+from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
+from dataAccess.interfaces.ITrainingSessionRepository import ITrainingSessionRepository, TrainingSessionId
+from dataAccess.models.model.CandleInterval import CandleInterval
+from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
+from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
+
+
+class TrainingSessionRepository(ITrainingSessionRepository):
+    def __init__(self, connection_provider: IPgConnectionProvider):
+        self.connection_provider = connection_provider
+
+    TRAINING_SESSION_FIELDS_FOR_SELECT = '''                    
+            ts.id,
+            ts.started_at,
+            ts.finished_at,
+            ts.train_period_start,
+            ts.train_period_end,
+            ts.status,
+            ts.created_at,
+            ts.model_name,
+            ts.model_type,
+            ts.config,
+            ts.trained_model_id,
+            ts.candle_interval'''
+
+    async def create_training_session(
+            self,
+            instrument_id: str,
+            model_name: str,
+            model_type: str,
+            configuration: Any | None,
+            train_period_start: datetime,
+            train_period_end: datetime,
+            candle_interval: CandleInterval
+    ) -> TrainingSessionId:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            training_session_id_dict = await commands.query_first_or_default_async(
+                '''
+                INSERT INTO training_sessions (
+                    train_period_start,
+                    train_period_end,
+                    status,
+                    model_name,
+                    model_type,
+                    config,
+                    candle_interval
+                )
+                VALUES
+                (
+                    ?train_period_start?,
+                    ?train_period_end?,
+                    ?status?,
+                    ?model_name?,
+                    ?model_type?,
+                    ?config?,
+                    ?candle_interval?
+                )
+                RETURNING id;
+                ''',
+                param={
+                    "train_period_start": train_period_start,
+                    "train_period_end": train_period_end,
+                    "status": TrainingSessionStatus.PENDING.value,
+                    "model_name": model_name,
+                    "model_type": model_type,
+                    "config": json.dumps(configuration) if configuration else None,
+                    "candle_interval": candle_interval.value,
+                },
+                default=None
+            )
+
+            if not training_session_id_dict or not (training_session_id := training_session_id_dict['id']):
+                raise ValueError(f"Failed to create execution")
+
+            return training_session_id
+
+    async def get_training_session(
+            self,
+            training_session_id: TrainingSessionId
+    ) -> TrainingSessionRecord | None:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            training_session = await commands.query_first_or_default_async(
+                f'''
+                SELECT
+                {TrainingSessionRepository.TRAINING_SESSION_FIELDS_FOR_SELECT}
+                FROM training_sessions ts
+                WHERE ts.id = ?training_session_id?
+                LIMIT 1;
+                ''',
+                param={"training_session_id": training_session_id},
+                model=TrainingSessionRecord,
+                default=None
+            )
+
+        return training_session
+
+    async def get_training_sessions_by_status(
+            self,
+            status: TrainingSessionStatus
+    ) -> list[TrainingSessionRecord]:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            training_sessions = await commands.query_async(
+                f'''
+                SELECT
+                {TrainingSessionRepository.TRAINING_SESSION_FIELDS_FOR_SELECT}
+                FROM training_sessions ts
+                WHERE status = ?status?;
+                ''',
+                param={"status": status.value},
+                model=TrainingSessionRecord
+            )
+
+            return training_sessions

@@ -1,0 +1,20 @@
+from dataclasses import dataclass
+from datetime import datetime
+from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
+from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
+from app.domain.models.ml_model.model_kind import ModelKindModel
+
+
+@dataclass(frozen=True)
+class TrainingSessionModel:
+    id: int
+    instrument_id: str
+    status: TrainingSessionStatusModel
+    started_at: datetime | None
+    finished_at: datetime | None
+    train_period_start: datetime
+    train_period_end: datetime
+    model_name: str
+    model_kind: ModelKindModel
+    created_model_id: int | None
+    candle_interval: CandleIntervalModel

@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass
 
+
 @dataclass(frozen=True)
 class LstmConfiguration:
     input_size: int
@@ -15,4 +16,3 @@ class LstmConfiguration:
             return None
         config_dict = json.loads(json_str)
         return cls(**config_dict)
-
