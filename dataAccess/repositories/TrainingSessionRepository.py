@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from typing import Any
 from pydapper.commands import CommandsAsync
+from dataclasses import asdict
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
 from dataAccess.interfaces.ITrainingSessionRepository import ITrainingSessionRepository, TrainingSessionId
 from dataAccess.models.model.CandleInterval import CandleInterval
@@ -40,6 +41,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
 
+            config_dict = asdict(configuration) if configuration else None
             training_session_id_dict = await commands.query_first_or_default_async(
                 '''
                 INSERT INTO training_sessions (
@@ -69,7 +71,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     "status": TrainingSessionStatus.PENDING.value,
                     "model_name": model_name,
                     "model_type": model_type,
-                    "config": json.dumps(configuration) if configuration else None,
+                    "config": json.dumps(config_dict) if config_dict else None,
                     "candle_interval": candle_interval.value,
                 },
                 default=None
