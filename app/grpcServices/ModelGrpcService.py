@@ -5,6 +5,7 @@ from app.domain.exceptions.validation.ValidationException import ValidationExcep
 from app.domain.models.execution.ExecutionModel import ExecutionModel
 from app.domain.models.execution.ExecutionStatusModel import ExecutionStatusModel
 from app.domain.models.execution.requests.CreateExecutionRequestModel import CreateExecutionRequestModel
+from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
 from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
@@ -87,7 +88,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
     async def StartTraining(self, request, context) -> model_pb2.StartTrainingResponse:
         start_model_training_request = StartTrainingRequestModel(
             instrument_id=request.instrument_id,
-            candle_interval=request.candle_interval,
+            candle_interval=ModelGrpcService._get_domain_candle_interval(request.candle_interval),
             train_period_start=request.train_period_start.ToDatetime(),
             train_period_end=request.train_period_end.ToDatetime(),
             model_name=request.model_name,
@@ -111,6 +112,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             request: model_pb2.GetTrainingSessionsByStatusRequest,
             context
     ) -> model_pb2.GetTrainingSessionsByStatusResponse:
+        #TODO: either filter by user id or add admin role requirement for handler
         response = await self.model_service.get_training_sessions_by_status(ModelGrpcService._get_domain_training_session_status(request.status))
         return model_pb2.GetTrainingSessionsByStatusResponse(
             sessions=list(map(ModelGrpcService._get_grpc_training_session, response.sessions))
@@ -208,6 +210,15 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
                     num_layers=lstm.num_layers,
                 )
             case _: raise ValueError(f"Model kind {model_kind.WhichOneof('kind')} is not supported")
+
+    @staticmethod
+    def _get_domain_candle_interval(interval: model_pb2.CandleInterval) -> CandleIntervalModel:
+        match interval:
+            case model_pb2.CandleInterval.CandleInterval_OneMinute:     return CandleIntervalModel.ONE_MINUTE
+            case model_pb2.CandleInterval.CandleInterval_FiveMinutes:   return CandleIntervalModel.FIVE_MINUTES
+            case model_pb2.CandleInterval.CandleInterval_ThirtyMinutes: return CandleIntervalModel.THIRTY_MINUTES
+            case model_pb2.CandleInterval.CandleInterval_OneHour:       return CandleIntervalModel.ONE_HOUR
+            case _: raise ValueError(f"CandleInterval {interval} is not supported")
 
     @staticmethod
     def _get_domain_training_session_status(training_status: model_pb2.TrainingSessionStatus) -> TrainingSessionStatusModel:
