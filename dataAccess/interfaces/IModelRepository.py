@@ -1,9 +1,9 @@
 import torch
 from abc import ABC, abstractmethod
 from typing import Any
-
 from dataAccess.models.model.GetAllModelsInfo import GetAllModelsInfo
 from dataAccess.models.model.GetModelResponse import GetModelResponse
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 
 
@@ -13,7 +13,7 @@ class IModelRepository(ABC):
             self,
             instrument_id: str,
             name: str,
-            model_type: str,
+            model_type: ModelType,
             model: torch.nn.Module,
             configuration: Any | None
         ) -> int:

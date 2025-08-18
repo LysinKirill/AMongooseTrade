@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
-
 from dataAccess.models.model.CandleInterval import CandleInterval
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
+from dataAccess.models.model.config.ConfigRecord import ConfigRecord
+from dataAccess.models.model.config.LstmConfigRecord import LstmConfigRecord
 
 
 @dataclass(frozen=True)
@@ -16,7 +18,51 @@ class TrainingSessionRecord:
     train_period_start: datetime
     train_period_end: datetime
     model_name: str
-    model_type: str
-    config: Any | None
-    created_model_id: int | None
+    model_type: ModelType
+    config: ConfigRecord | None
+    trained_model_id: int | None
     candle_interval: CandleInterval
+    created_at: datetime
+
+    @classmethod
+    def from_query_row(
+            cls,
+            id: int,
+            instrument_id: str,
+            status: TrainingSessionStatus,
+            started_at: datetime | None,
+            finished_at: datetime | None,
+            train_period_start: datetime,
+            train_period_end: datetime,
+            model_name: str,
+            model_type: ModelType,
+            config: dict[str, Any],
+            trained_model_id: int | None,
+            candle_interval: CandleInterval,
+            created_at: datetime,
+    ):
+        config_cls = TrainingSessionRecord._get_config_class(model_type)
+        model_config = config_cls.from_query_row(config)
+
+        return cls(
+            id=id,
+            instrument_id=instrument_id,
+            status=status,
+            started_at=started_at,
+            finished_at=finished_at,
+            train_period_start=train_period_start,
+            train_period_end=train_period_end,
+            model_name=model_name,
+            model_type=model_type,
+            config=model_config,
+            trained_model_id=trained_model_id,
+            candle_interval=candle_interval,
+            created_at=created_at,
+        )
+
+    @staticmethod
+    def _get_config_class(model_type: ModelType) -> type[ConfigRecord]:
+        match model_type:
+            case ModelType.LSTM: return LstmConfigRecord
+
+        raise ValueError(f"Unknown model type ({model_type}) encountered while parsing DB record")

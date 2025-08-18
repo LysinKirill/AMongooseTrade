@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any
-
 from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
 
@@ -15,7 +15,7 @@ class ITrainingSessionRepository(ABC):
             self,
             instrument_id: str,
             model_name: str,
-            model_type: str,
+            model_type: ModelType,
             configuration: Any | None,
             train_period_start: datetime,
             train_period_end: datetime,

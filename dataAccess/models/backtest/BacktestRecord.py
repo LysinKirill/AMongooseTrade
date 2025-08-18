@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from dataAccess.models.backtest.BacktestStatus import BacktestStatus
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.user.UserInfo import UserInfo
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 
@@ -32,7 +33,7 @@ class BacktestRecord:
             model_id: int,
             instrument_id: str,
             model_name: str,
-            model_type: str,
+            model_type: ModelType,
             model_created_at: datetime,
             started_at: datetime | None,
             finished_at: datetime | None,
