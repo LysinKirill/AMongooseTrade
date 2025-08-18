@@ -16,5 +16,5 @@ class TrainingSessionModel:
     train_period_end: datetime
     model_name: str
     model_kind: ModelKindModel
-    created_model_id: int | None
+    trained_model_id: int | None
     candle_interval: CandleIntervalModel

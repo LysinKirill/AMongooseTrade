@@ -165,7 +165,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             train_period_start = domain_session.train_period_start,
             train_period_end = domain_session.train_period_end,
             model_name = domain_session.model_name,
-            created_model_id = domain_session.created_model_id,
+            created_model_id = domain_session.trained_model_id,
             model_kind = ModelGrpcService._get_grpc_model_kind(domain_session.model_kind),
         )
 
@@ -175,10 +175,11 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
         match model_kind:
             case LstmModelKindModel():
                 model_kind: LstmModelKindModel
-                message.lstm = model_pb2.LstmModelKind(
-                    hidden_size = model_kind.hidden_size,
-                    num_layers = model_kind.num_layers,
+                lstm_kind = model_pb2.LstmModelKind(
+                    hidden_size=model_kind.hidden_size,
+                    num_layers=model_kind.num_layers,
                 )
+                message.lstm.CopyFrom(lstm_kind)
             case _:
                 raise ValueError(f"Unable to map {model_kind} to proto ModelKind")
         return message

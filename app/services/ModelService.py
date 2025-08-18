@@ -22,6 +22,8 @@ from dataAccess.models.model.CandleInterval import CandleInterval
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
+from dataAccess.models.model.config import ConfigRecord
+from dataAccess.models.model.config.LstmConfigRecord import LstmConfigRecord
 from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
 
 
@@ -73,7 +75,6 @@ class ModelService(IModelService):
         return ModelService._get_domain_training_session(training_session)
 
     async def get_training_sessions_by_status(self, status: TrainingSessionStatusModel) -> GetTrainingSessionsByStatusResponseModel:
-
         training_sessions_in_status = await self.training_session_repository.get_training_sessions_by_status(
             status=ModelService._get_db_training_session_status(status)
         )
@@ -107,17 +108,22 @@ class ModelService(IModelService):
             train_period_start=db_session.train_period_start,
             train_period_end=db_session.train_period_end,
             model_name=db_session.model_name,
-            model_kind=ModelService._get_model_kind_from_config(db_session.model_type, db_session.config),
-            created_model_id=db_session.created_model_id,
+            model_kind=ModelService._get_model_kind_from_config(db_session.config),
+            trained_model_id=db_session.trained_model_id,
             candle_interval=ModelService._get_domain_candle_interval(db_session.candle_interval)
         )
 
     @staticmethod
-    def _get_model_kind_from_config(model_type: str, config: Any) -> ModelKindModel:
-        match model_type:
-            case "LSTM": return LstmConfiguration.from_json(config)
+    def _get_model_kind_from_config(config: ConfigRecord) -> ModelKindModel:
+        match config:
+            case LstmConfigRecord():
+                config: LstmConfigRecord
+                return LstmModelKindModel(
+                    hidden_size=config.hidden_layer_size,
+                    num_layers=config.num_layers,
+                )
             case _: raise ModelKindResolveFailedException(
-                resolve_failure_reason=f"Unknown model type {model_type}"
+                resolve_failure_reason=f"Unable to resolve model kind for config: {config}"
             )
 
     @staticmethod

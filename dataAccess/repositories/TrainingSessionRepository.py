@@ -6,6 +6,7 @@ from dataclasses import asdict
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
 from dataAccess.interfaces.ITrainingSessionRepository import ITrainingSessionRepository, TrainingSessionId
 from dataAccess.models.model.CandleInterval import CandleInterval
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
 
@@ -26,13 +27,14 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             ts.model_type,
             ts.config,
             ts.trained_model_id,
-            ts.candle_interval'''
+            ts.candle_interval,
+            ts.instrument_id'''
 
     async def create_training_session(
             self,
             instrument_id: str,
             model_name: str,
-            model_type: str,
+            model_type: ModelType,
             configuration: Any | None,
             train_period_start: datetime,
             train_period_end: datetime,
@@ -51,7 +53,8 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     model_name,
                     model_type,
                     config,
-                    candle_interval
+                    candle_interval,
+                    instrument_id
                 )
                 VALUES
                 (
@@ -61,7 +64,8 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     ?model_name?,
                     ?model_type?,
                     ?config?,
-                    ?candle_interval?
+                    ?candle_interval?,
+                    ?instrument_id?
                 )
                 RETURNING id;
                 ''',
@@ -73,6 +77,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     "model_type": model_type,
                     "config": json.dumps(config_dict) if config_dict else None,
                     "candle_interval": candle_interval.value,
+                    "instrument_id": instrument_id
                 },
                 default=None
             )
@@ -98,7 +103,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                 LIMIT 1;
                 ''',
                 param={"training_session_id": training_session_id},
-                model=TrainingSessionRecord,
+                model=TrainingSessionRecord.from_query_row,
                 default=None
             )
 
@@ -119,7 +124,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                 WHERE status = ?status?;
                 ''',
                 param={"status": status.value},
-                model=TrainingSessionRecord
+                model=TrainingSessionRecord.from_query_row
             )
 
             return training_sessions

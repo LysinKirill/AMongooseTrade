@@ -29,6 +29,7 @@ def exception_handler(func):
         except BusinessException as e:
             logger.warning(f"Business exception in {func.__name__}: {str(e)}")
             await context.abort(_business_error_code_to_grpc(e.code), f"{e}; Business error code: {e.code}")
+        #TODO: use different exceptions for user related ValueError's and internal value error
         except ValueError as e:
             logger.warning(f"Encountered invalid value: {str(e)}")
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"{str(e)}")
