@@ -1,13 +1,12 @@
 from abc import ABC, abstractmethod
 
-from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
+from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel, TrainingSessionId
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.models.ml_model.requests.StartTrainingRequestModel import StartTrainingRequestModel
 from app.domain.models.ml_model.responses.GetAllModelsInfoResponseModel import GetAllModelsInfoResponseModel
 from app.domain.models.ml_model.responses.GetTrainingSessionsByStatusResponseModel import \
     GetTrainingSessionsByStatusResponseModel
 
-type TrainingSessionId = int
 
 class IModelService(ABC):
     @abstractmethod
@@ -15,7 +14,7 @@ class IModelService(ABC):
         pass
 
     @abstractmethod
-    async def start_model_training(self, request: StartTrainingRequestModel) -> TrainingSessionId:
+    async def start_training_session(self, request: StartTrainingRequestModel) -> TrainingSessionId:
         pass
 
     @abstractmethod

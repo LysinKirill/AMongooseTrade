@@ -3,11 +3,12 @@ from datetime import datetime
 from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.models.ml_model.model_kind import ModelKindModel
+type TrainingSessionId = int
 
 
 @dataclass(frozen=True)
 class TrainingSessionModel:
-    id: int
+    id: TrainingSessionId
     instrument_id: str
     status: TrainingSessionStatusModel
     started_at: datetime | None

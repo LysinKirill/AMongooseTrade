@@ -19,6 +19,7 @@ from app.domain.services.IModelService import IModelService, TrainingSessionId
 from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.ITrainingSessionRepository import ITrainingSessionRepository
 from dataAccess.models.model.CandleInterval import CandleInterval
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
@@ -50,7 +51,7 @@ class ModelService(IModelService):
         response = await self.model_repository.get_all_models_info()
         return GetAllModelsInfoResponseModel(models=list(map(ModelService._get_domain_model, response.models)))
 
-    async def start_model_training(self, request: StartTrainingRequestModel) -> TrainingSessionId:
+    async def start_training_session(self, request: StartTrainingRequestModel) -> TrainingSessionId:
         if request.train_period_start >= request.train_period_end:
             raise ValidationException(ValidationErrorCode.StartTimestampShouldPrecedeEnd, "Train period start must be before the end of training period")
         if len(request.model_name) <= 0:
@@ -127,9 +128,9 @@ class ModelService(IModelService):
             )
 
     @staticmethod
-    def _get_model_type_from_model_kind(model_kind: ModelKindModel) -> str:
+    def _get_model_type_from_model_kind(model_kind: ModelKindModel) -> ModelType:
         match model_kind:
-            case LstmModelKindModel(): return "LSTM"
+            case LstmModelKindModel(): return ModelType.LSTM
             case _: raise ValueError(f"Unknown model kind: {model_kind.__name__}")
 
     @staticmethod

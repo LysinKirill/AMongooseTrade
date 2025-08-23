@@ -94,7 +94,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             model_name=request.model_name,
             model_kind=ModelGrpcService._get_domain_model_kind(request.model_kind),
         )
-        started_training_session_id = await self.model_service.start_model_training(start_model_training_request)
+        started_training_session_id = await self.model_service.start_training_session(start_model_training_request)
         return model_pb2.StartTrainingResponse(training_session_id=started_training_session_id)
 
     @exception_handler

@@ -1,39 +1,22 @@
-import asyncio
 import logging
-
 from app.domain.models.execution.ExecutionStatusModel import ExecutionStatusModel
 from app.domain.services.IModelExecutionService import IModelExecutionService
+from app.workers.BackgroundWorker import BackgroundWorker
 
 
 logger = logging.getLogger(__name__)
 
-class ModelExecutionWorker:
+class ModelExecutionWorker(BackgroundWorker):
     def __init__(
             self,
             execution_service: IModelExecutionService,
-            interval_seconds: int=60
+            interval_seconds: int = 60
     ):
+        super().__init__(interval_seconds)
         self.execution_service = execution_service
-        self.interval = interval_seconds
-        self.is_running = False
-
-    async def start(self):
-        self.is_running = True
-        logger.info("Starting Model Execution Worker")
-        while self.is_running:
-            try:
-                await self._run_iteration()
-            except Exception as e:
-                logger.error(f"Error in worker iteration: {str(e)}")
-
-            await asyncio.sleep(self.interval)
-
-    async def stop(self):
-        self.is_running = False
-        logger.info("Stopping Model Execution Worker")
 
     async def _run_iteration(self):
-        logger.debug("Running worker iteration")
+        logger.debug(f"Running iteration of {__name__}")
         pending = (await self.execution_service.get_executions(ExecutionStatusModel.PENDING)).executions
 
         for execution in pending:
