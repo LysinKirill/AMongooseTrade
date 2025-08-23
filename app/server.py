@@ -288,22 +288,23 @@ async def serve():
     logger.info("Server is running...")
 
     execution_worker = container.model_execution_worker()
-    execution_worker_task = asyncio.create_task(execution_worker.start())
-
     backtest_worker = container.backtest_execution_worker()
-    backtest_worker_task = asyncio.create_task(backtest_worker.start())
+
+    await execution_worker.start()
+    await backtest_worker.start()
 
     try:
         while True:
             await asyncio.sleep(1)
     except (asyncio.CancelledError, KeyboardInterrupt):
         logger.info("Shutdown signal received. Gracefully stopping server...")
+
         await execution_worker.stop()
-        await execution_worker_task
         await backtest_worker.stop()
-        await backtest_worker_task
+
         await server.stop(GRACE_PERIOD_IN_SECOND)
 
+        logger.info("Server shutdown complete")
 
 def register_grpc_services(container: Container, server: grpc.Server):
     user_grpc_service = container.user_grpc_service()

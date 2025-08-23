@@ -1,13 +1,13 @@
 import asyncio
 import logging
-from asyncio import Future
-from concurrent.futures import ThreadPoolExecutor
-from app.domain.models.execution.ExecutionStatusModel import ExecutionStatusModel
+from typing import Dict
+from concurrent.futures import Future
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.services.IModelService import IModelService, TrainingSessionId
 from app.workers.BackgroundWorker import BackgroundWorker
 
 logger = logging.getLogger(__name__)
+
 
 class TrainingSessionWorker(BackgroundWorker):
     def __init__(
@@ -19,132 +19,115 @@ class TrainingSessionWorker(BackgroundWorker):
         super().__init__(interval_seconds)
         self.model_service = model_service
         self.max_simultaneous_sessions = max_simultaneous_sessions
-        self.executor = ThreadPoolExecutor(max_workers=max_simultaneous_sessions)
-        self.active_tasks: dict[TrainingSessionId, Future] = {}
+        self.active_sessions: Dict[TrainingSessionId, Future] = {}
         self.lock = asyncio.Lock()
 
-    async def _run_iteration(self):
-        logger.debug(f"Running iteration of {__name__}")
-        pending = (await self.model_service.get_training_sessions_by_status(TrainingSessionStatusModel.PENDING)).sessions
+    async def _run_iteration(self) -> None:
+        logger.debug(f"Running iteration of {self.__class__.__name__}")
+
+        pending_result = await self.model_service.get_training_sessions_by_status(TrainingSessionStatusModel.PENDING)
+        pending = pending_result.sessions
 
         async with self.lock:
-            available_slots = self.max_simultaneous_sessions - len(self.active_tasks)
-            for execution in pending[:available_slots]:
-                if execution.id not in self.active_tasks:
-                    logger.info(f"Starting execution {execution.id}")
-                    await self.model_service.start_training_session(execution.id)
+            available_slots = self.max_simultaneous_sessions - len(self.active_sessions)
 
-                    # Submit the training pipeline to the thread pool
-                    future = self.executor.submit(
-                        self._run_training_pipeline,
-                        execution.id
-                    )
-                    future.add_done_callback(
-                        lambda f, exec_id=execution.id: asyncio.create_task(
-                            self._handle_completion(f, exec_id)
-                        )
-                    self.active_tasks[execution.id] = future
-
-                    # Check status of running executions
-                    running = (await self.execution_service.get_executions(ExecutionStatusModel.RUNNING)).executions
-                    for execution in running:
-                        if
-                    execution.id not in self.active_tasks:
-                    # This execution was marked as running but isn't in our active tasks
-                    logger.warning(f"Found orphaned running execution {execution.id}, marking as failed")
-                    await self.execution_service.fail_execution(execution.id, "Orphaned execution")
-
-                    async
-
-                    def _run_training_pipeline(self, execution_id: str):
-            """This method runs in a separate thread"""
-            try:
-                # Get the execution details and configuration
-                execution = await self.execution_service.get_execution(execution_id)
-
-                # Here you would create your TrainingPipeline instance based on execution details
-                # For example:
-                # pipeline = TrainingPipeline(
-                #     training_configuration=execution.config,
-                #     model_info=execution.model_info,
-                #     ...
-                # )
-
-                # Run the pipeline (this would be adapted to your actual pipeline)
-                # await pipeline.run_pipeline()
-
-                # For now, just simulate a training process
-                logger.info(f"Running training pipeline for execution {execution_id}")
-                await asyncio.sleep(10)  # Simulate training time
-
-                # Mark as completed
-                await self.execution_service.complete_execution(execution_id)
-
-            except Exception as e:
-                logger.exception(f"Training pipeline failed for execution {execution_id}")
-                await self.execution_service.fail_execution(execution_id, str(e))
-
-        async def _handle_completion(self, future: Future, execution_id: str):
-            """Handle completion of a training task"""
-            try:
-                # Get the result (which will re-raise any exceptions)
-                future.result()
-            except Exception as e:
-                logger.error(f"Execution {execution_id} failed: {str(e)}")
-
-            async with self.lock:
-                # Remove from active tasks
-                if execution_id in self.active_tasks:
-                    del self.active_tasks[execution_id]
-
-        async def cancel_execution(self, execution_id: str) -> bool:
-            """Cancel a running execution"""
-            async with self.lock:
-                if execution_id in self.active_tasks:
-                    future = self.active_tasks[execution_id]
-                    future.cancel()
+            for session in pending[:available_slots]:
+                if session.id not in self.active_sessions:
+                    logger.info(f"Starting training for session {session.id}")
 
                     try:
-                        # Wait for cancellation to complete
-                        await asyncio.get_event_loop().run_in_executor(None, future.result)
+                        future = await self.model_service.train_model(session.id)
+                        self.active_sessions[session.id] = future
+                        future.add_done_callback(
+                            lambda f, sid=session.id: asyncio.create_task(
+                                self._handle_session_completion(sid)
+                            )
+                        )
                     except Exception as e:
-                        logger.info(f"Execution {execution_id} was cancelled")
+                        logger.error(f"Failed to start training for session {session.id}."
+                                     f"Changing session status to Failed."
+                                     f"Reason of failure: {str(e)}.")
+                        await self.model_service.update_training_session_status(
+                            session.id,
+                            TrainingSessionStatusModel.FAILED,
+                        )
 
-                    # Remove from active tasks
-                    del self.active_tasks[execution_id]
+    async def _handle_session_completion(self, session_id: TrainingSessionId) -> None:
+        async with self.lock:
+            if session_id in self.active_sessions:
+                future = self.active_sessions[session_id]
 
-                    # Update execution status
-                    await self.execution_service.cancel_execution(execution_id)
-                    return True
+                try:
+                    future.result()
+                    logger.info(f"Session {session_id} completed successfully")
+                except asyncio.CancelledError:
+                    logger.info(f"Session {session_id} was cancelled")
+                except Exception as e:
+                    logger.error(f"Session {session_id} failed with error: {str(e)}")
 
-            return False
+                del self.active_sessions[session_id]
 
-        async def get_execution_status(self, execution_id: str) -> Optional[ExecutionStatusModel]:
-            """Get the status of an execution"""
-            async with self.lock:
-                if execution_id in self.active_tasks:
-                    future = self.active_tasks[execution_id]
-                    if future.running():
-                        return ExecutionStatusModel.RUNNING
-                    elif future.done():
-                        return ExecutionStatusModel.COMPLETED if not future.cancelled() else ExecutionStatusModel.CANCELLED
-                    else:
-                        return ExecutionStatusModel.PENDING
+    async def _worker_shutdown(self):
+        """Worker-specific shutdown logic"""
+        logger.info(f"Shutting down {self.__class__.__name__}")
 
-            # If not in active tasks, check with the service
-            execution = await self.execution_service.get_execution(execution_id)
-            return execution.status if execution else None
+        async with self.lock:
+            cancellation_tasks = []
 
-        async def shutdown(self):
-            """Clean shutdown of the worker"""
-            # Cancel all running tasks
-            async with self.lock:
-                for execution_id, future in self.active_tasks.items():
+            for session_id, future in self.active_sessions.items():
+                if not future.done():
                     future.cancel()
-                    await self.execution_service.cancel_execution(execution_id)
 
-                self.active_tasks.clear()
+                    cancellation_task = asyncio.create_task(
+                        self._cancel_session(session_id, future)
+                    )
+                    cancellation_tasks.append(cancellation_task)
 
-            # Shutdown the executor
-            self.executor.shutdown(wait=True)
-            await super().shutdown()
+            if cancellation_tasks:
+                try:
+                    await asyncio.wait_for(
+                        asyncio.gather(*cancellation_tasks, return_exceptions=True),
+                        timeout=30.0
+                    )
+                except asyncio.TimeoutError:
+                    logger.warning("Timeout during session cancellation")
+                except Exception as e:
+                    logger.error(f"Error during session cancellation: {str(e)}")
+
+            self.active_sessions.clear()
+
+    async def _cancel_session(self, session_id: TrainingSessionId, future: Future):
+        """Cancel a session through the service and wait for completion"""
+        try:
+            await self.model_service.update_training_session_status(
+                training_session_id=session_id,
+                new_status=TrainingSessionStatusModel.CANCELLED
+            )
+
+            try:
+                await asyncio.wait_for(
+                    asyncio.get_event_loop().run_in_executor(
+                        None,
+                        TrainingSessionWorker._wait_for_future_completion,
+                        future
+                    ),
+                    timeout=10.0
+                )
+            except asyncio.TimeoutError:
+                logger.warning(f"Timeout waiting for session {session_id} to cancel")
+            except asyncio.CancelledError:
+                logger.info(f"Session {session_id} cancellation completed")
+            except Exception as e:
+                logger.warning(f"Session {session_id} cancellation had exception: {str(e)}")
+
+        except Exception as e:
+            logger.error(f"Error cancelling session {session_id}: {str(e)}")
+
+    @staticmethod
+    def _wait_for_future_completion(future: Future):
+        try:
+            return future.result()
+        except asyncio.CancelledError:
+            return None
+        except Exception:
+            raise
