@@ -128,3 +128,25 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             )
 
             return training_sessions
+
+    async def update_training_session_status(
+            self,
+            training_session_id: TrainingSessionId,
+            status: TrainingSessionStatus
+    ) -> bool:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            affected_rows = await commands.execute_async(
+                f'''
+                UPDATE training_sessions ts
+                SET status = ?status?
+                WHERE ts.id = ?training_session_id?
+                ''',
+                param={
+                    "training_session_id": training_session_id,
+                    "status": status.value
+                }
+            )
+
+            return affected_rows != 0

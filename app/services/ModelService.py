@@ -1,5 +1,4 @@
 from typing import Any
-
 from app.domain.exceptions.model.ModelKindResolveFailedException import ModelKindResolveFailedException
 from app.domain.exceptions.model.TrainingSessionNotFoundException import TrainingSessionNotFoundException
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
@@ -82,6 +81,21 @@ class ModelService(IModelService):
         return GetTrainingSessionsByStatusResponseModel(
             sessions=list(map(ModelService._get_domain_training_session, training_sessions_in_status))
         )
+
+    async def update_training_session_status(
+            self,
+            training_session_id: TrainingSessionId,
+            new_status: TrainingSessionStatusModel
+    ) -> None:
+        status_update_success = await self.training_session_repository.update_training_session_status(
+            training_session_id=training_session_id,
+            status=ModelService._get_db_training_session_status(new_status)
+        )
+
+        if status_update_success:
+            return
+
+        raise TrainingSessionNotFoundException(training_session_id, "PostgreSQL training_sessions table")
 
     @staticmethod
     def _get_domain_model(model: ShortModelInfo) -> ShortModelInfoModel:

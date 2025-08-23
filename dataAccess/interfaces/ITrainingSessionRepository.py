@@ -36,3 +36,11 @@ class ITrainingSessionRepository(ABC):
             status: TrainingSessionStatus
     ) -> list[TrainingSessionRecord]:
         pass
+
+    @abstractmethod
+    async def update_training_session_status(
+            self,
+            training_session_id: TrainingSessionId,
+            status: TrainingSessionStatus
+    ) -> bool:
+        pass
