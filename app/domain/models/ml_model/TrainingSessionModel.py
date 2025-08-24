@@ -19,3 +19,4 @@ class TrainingSessionModel:
     model_kind: ModelKindModel
     trained_model_id: int | None
     candle_interval: CandleIntervalModel
+    started_by_user_id: int

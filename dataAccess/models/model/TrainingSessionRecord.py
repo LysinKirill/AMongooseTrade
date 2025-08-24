@@ -23,6 +23,7 @@ class TrainingSessionRecord:
     trained_model_id: int | None
     candle_interval: CandleInterval
     created_at: datetime
+    started_by_user_id: int
 
     @classmethod
     def from_query_row(
@@ -40,6 +41,7 @@ class TrainingSessionRecord:
             trained_model_id: int | None,
             candle_interval: CandleInterval,
             created_at: datetime,
+            started_by_user_id: int
     ):
         config_cls = TrainingSessionRecord._get_config_class(model_type)
         model_config = config_cls.from_query_row(config)
@@ -58,6 +60,7 @@ class TrainingSessionRecord:
             trained_model_id=trained_model_id,
             candle_interval=candle_interval,
             created_at=created_at,
+            started_by_user_id=started_by_user_id
         )
 
     @staticmethod

@@ -314,6 +314,7 @@ async def serve():
 
         await execution_worker.stop()
         await backtest_worker.stop()
+        await training_session_worker.stop()
 
         await server.stop(GRACE_PERIOD_IN_SECOND)
 

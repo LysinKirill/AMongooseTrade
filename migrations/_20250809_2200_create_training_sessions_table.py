@@ -20,7 +20,8 @@ class _20250809_2200_create_training_sessions_table(ForwardMigration):
                 model_type TEXT NOT NULL,
                 config JSONB NOT NULL,
                 trained_model_id INTEGER REFERENCES models(id),
-                instrument_id TEXT NOT NULL
+                instrument_id TEXT NOT NULL,
+                started_by_user_id INTEGER NOT NULL REFERENCES users(id)
             );
             '''
         )

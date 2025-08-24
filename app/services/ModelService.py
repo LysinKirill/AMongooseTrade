@@ -73,6 +73,11 @@ class ModelService(IModelService):
         if len(request.model_name) <= 0:
             raise ValidationException(ValidationErrorCode.MinimumLengthNotReached, "Model name cannot be empty")
 
+        user_email = await self.claim_values_service.get_email()
+        user = await self.user_repository.get_user_by_email(user_email)
+        if user is None:
+            raise UserNotFoundException("PostgreSQL user not found", user_email=user_email)
+
         training_session_id = await self.training_session_repository.create_training_session(
             instrument_id=request.instrument_id,
             model_name=request.model_name,
@@ -80,7 +85,8 @@ class ModelService(IModelService):
             configuration=ModelService._get_config_from_model_kind(request.model_kind),
             train_period_start=request.train_period_start,
             train_period_end=request.train_period_end,
-            candle_interval=request.candle_interval
+            candle_interval=request.candle_interval,
+            started_by_user_id=user.id,
         )
         return training_session_id
 
@@ -120,10 +126,10 @@ class ModelService(IModelService):
             raise TrainingSessionNotFoundException(training_session_id, "PostgreSQL training_sessions table")
 
         model_configuration = ModelService._get_model_kind_from_config(session.config)
-        user_email = await self.claim_values_service.get_email()
-        user = await self.user_repository.get_user_by_email(user_email)
+        #TODO: we can optimise this method by performing only a single call to db and returning full user info with training session info
+        user = await self.user_repository.get_user_by_id(session.started_by_user_id)
         if user is None:
-            raise UserNotFoundException("PostgreSQL user not found", user_email=user_email)
+            raise UserNotFoundException("PostgreSQL user not found", user_id=session.started_by_user_id)
 
         model_info = FullModelInfo(
             id=0,  #TODO: most likely unused: figure out usages and delete
@@ -200,7 +206,8 @@ class ModelService(IModelService):
             model_name=db_session.model_name,
             model_kind=ModelService._get_model_kind_from_config(db_session.config),
             trained_model_id=db_session.trained_model_id,
-            candle_interval=ModelService._get_domain_candle_interval(db_session.candle_interval)
+            candle_interval=ModelService._get_domain_candle_interval(db_session.candle_interval),
+            started_by_user_id=db_session.started_by_user_id,
         )
 
     @staticmethod

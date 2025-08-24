@@ -28,7 +28,8 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             ts.config,
             ts.trained_model_id,
             ts.candle_interval,
-            ts.instrument_id'''
+            ts.instrument_id,
+            ts.started_by_user_id'''
 
     async def create_training_session(
             self,
@@ -38,7 +39,8 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             configuration: Any | None, #TODO: add proper typing
             train_period_start: datetime,
             train_period_end: datetime,
-            candle_interval: CandleInterval
+            candle_interval: CandleInterval,
+            started_by_user_id: int
     ) -> TrainingSessionId:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -54,7 +56,8 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     model_type,
                     config,
                     candle_interval,
-                    instrument_id
+                    instrument_id,
+                    started_by_user_id
                 )
                 VALUES
                 (
@@ -65,7 +68,8 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     ?model_type?,
                     ?config?,
                     ?candle_interval?,
-                    ?instrument_id?
+                    ?instrument_id?,
+                    ?started_by_user_id?
                 )
                 RETURNING id;
                 ''',
@@ -77,7 +81,8 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     "model_type": model_type,
                     "config": json.dumps(config_dict) if config_dict else None,
                     "candle_interval": candle_interval.value,
-                    "instrument_id": instrument_id
+                    "instrument_id": instrument_id,
+                    "started_by_user_id": started_by_user_id,
                 },
                 default=None
             )
