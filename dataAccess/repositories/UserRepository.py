@@ -61,7 +61,7 @@ class UserRepository(IUserRepository):
         async with (self.connection_provider.get_connection() as commands):
             commands: CommandsAsync
             record = await commands.query_first_or_default_async(
-                '''
+                f'''
                 SELECT 
                 {UserRepository.USER_FIELDS_FOR_SELECT}
                 FROM users u
@@ -86,7 +86,7 @@ class UserRepository(IUserRepository):
         async with (self.connection_provider.get_connection() as commands):
             commands: CommandsAsync
             record = await commands.query_first_or_default_async(
-                '''
+                f'''
                 SELECT 
                 {UserRepository.USER_FIELDS_FOR_SELECT}
                 FROM users u
