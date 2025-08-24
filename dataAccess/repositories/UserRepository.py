@@ -9,6 +9,14 @@ class UserRepository(IUserRepository):
     def __init__(self, connection_provider: IPgConnectionProvider):
         self.connection_provider = connection_provider
 
+    USER_FIELDS_FOR_SELECT ='''
+        u.id,
+        u.email,
+        u.invest_api_key,
+        u.invest_account_id,
+        u.password_hash
+    '''
+
     async def add_user(
             self,
             email: str,
@@ -55,15 +63,36 @@ class UserRepository(IUserRepository):
             record = await commands.query_first_or_default_async(
                 '''
                 SELECT 
-                    u.id,
-                    u.email,
-                    u.invest_api_key,
-                    u.invest_account_id,
-                    u.password_hash
+                {UserRepository.USER_FIELDS_FOR_SELECT}
                 FROM users u
                 WHERE u.email = ?email?
                 ''',
                 param={"email": email},
+                default=None
+            )
+
+            if record is None:
+                return None
+
+            return UserInfo(
+                id=record['id'],
+                email=record['email'],
+                invest_api_key=record['invest_api_key'],
+                invest_account_id=record['invest_account_id'],
+                hashed_password=record['password_hash']
+            )
+
+    async def get_user_by_id(self, user_id: int) -> UserInfo | None:
+        async with (self.connection_provider.get_connection() as commands):
+            commands: CommandsAsync
+            record = await commands.query_first_or_default_async(
+                '''
+                SELECT 
+                {UserRepository.USER_FIELDS_FOR_SELECT}
+                FROM users u
+                WHERE u.id = ?user_id?
+                ''',
+                param={"user_id": user_id},
                 default=None
             )
 

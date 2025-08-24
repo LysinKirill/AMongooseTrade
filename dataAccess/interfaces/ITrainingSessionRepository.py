@@ -19,7 +19,8 @@ class ITrainingSessionRepository(ABC):
             configuration: Any | None,
             train_period_start: datetime,
             train_period_end: datetime,
-            candle_interval: CandleIntervalModel
+            candle_interval: CandleIntervalModel,
+            started_by_user_id: int
     ) -> TrainingSessionId:
         pass
 
