@@ -30,6 +30,7 @@ from app.services.ClaimValuesService import ClaimValuesService
 from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
 from app.workers.BacktestExecutionWorker import BacktestExecutionWorker
 from app.workers.ModelExecutionWorker import ModelExecutionWorker
+from app.workers.TrainingSessionWorker import TrainingSessionWorker
 from dataAccess.repositories.BacktestRepository import BacktestRepository
 from dataAccess.repositories.CandleRepository import CandleRepository
 from dataAccess.repositories.ExecutionRepository import ExecutionRepository
@@ -259,6 +260,13 @@ class Container(containers.DeclarativeContainer):
         interval_seconds=60
     )
 
+    training_session_worker = providers.Factory(
+        TrainingSessionWorker,
+        model_service=model_service,
+        interval_seconds=60,
+        max_simultaneous_sessions=3
+    )
+
 
 async def serve():
     jwt_secret = os.environ.get("JWT_SECRET")
@@ -292,9 +300,11 @@ async def serve():
 
     execution_worker = container.model_execution_worker()
     backtest_worker = container.backtest_execution_worker()
+    training_session_worker = container.training_session_worker()
 
     await execution_worker.start()
     await backtest_worker.start()
+    await training_session_worker.start()
 
     try:
         while True:
