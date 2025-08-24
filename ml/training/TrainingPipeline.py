@@ -5,13 +5,14 @@ import sys
 import torch
 import asyncio
 
-from typing import Type
+from typing import Type, Any
 from dataclasses import asdict
 from typing import Callable
 from dotenv import load_dotenv
 from torch.utils.data import DataLoader
 from pandas import DataFrame
 from app.infrastructure.encoders.DateTimeEncoder import DateTimeEncoder
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.repositories.ModelRepository import ModelRepository
 from dataAccess.PgConnectionProvider import PgConnectionProvider
 from ml.configuration.FullModelInfo import FullModelInfo
@@ -32,7 +33,7 @@ class TrainingPipeline:
             self,
             training_configuration,
             model_info: FullModelInfo,
-            model_cls: Type[torch.nn.Module],
+            model_cls: Type[torch.nn.Module], #TODO: should be deduced based on ModelKind
             training_func: Callable,
             invest_api_key: str
     ):
@@ -44,13 +45,13 @@ class TrainingPipeline:
         self.model_info = model_info
         self.invest_api_key = invest_api_key
         self.pipeline = [
-            self.log_configuration,
-            self.fetch_training_data,
-            self.preprocess_training_data,
-            self.setup_dataset,
-            self.setup_model,
-            self.train_model,
-            self.persist_model
+            self._log_configuration,
+            self._fetch_training_data,
+            self._preprocess_training_data,
+            self._setup_dataset,
+            self._setup_model,
+            self._train_model,
+            self._persist_model
         ]
 
         load_dotenv()
@@ -93,7 +94,7 @@ class TrainingPipeline:
         self.train_loader = None
         self.test_loader = None
 
-    def log_configuration(self) -> None:
+    def _log_configuration(self) -> None:
         logger = self.logger
         cuda_available = torch.cuda.is_available()
         logger.info(
@@ -119,7 +120,7 @@ class TrainingPipeline:
             f"_________________________________________________"
         )
 
-    async def fetch_training_data(self) -> None:
+    async def _fetch_training_data(self) -> None:
         provider = TInvestDataProvider(api_key=self.invest_api_key)
         try:
             config = self.training_configuration
@@ -131,7 +132,7 @@ class TrainingPipeline:
         finally:
             await provider.close()
 
-    def preprocess_training_data(self) -> None:
+    def _preprocess_training_data(self) -> None:
         df = self.training_df.copy()
 
         df['prev_open'] = df['open'].shift(1)
@@ -149,7 +150,7 @@ class TrainingPipeline:
         )
 
 
-    def setup_dataset(self) -> None:
+    def _setup_dataset(self) -> None:
         training_dataset = SequenceDataset(self.training_df, seq_length=self.training_configuration.sequence_length)
         train_size = int(0.8 * len(training_dataset))
         test_size = len(training_dataset) - train_size
@@ -158,11 +159,11 @@ class TrainingPipeline:
         self.train_loader = DataLoader(train_dataset, batch_size=self.training_configuration.batch_size, shuffle=True)
         self.test_loader = DataLoader(test_dataset, batch_size=self.training_configuration.batch_size, shuffle=False)
 
-    def setup_model(self) -> None:
+    def _setup_model(self) -> None:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.model = self.model_cls(self.model_info).to(self.device)
 
-    def train_model(self) -> None:
+    def _train_model(self) -> None:
         logger = logging.getLogger("[ONE_MINUTE_TRAIN]")
         optimizer = torch.optim.Adam(self.model.parameters(), lr=self.training_configuration.learning_rate)
         self.training_func(
@@ -176,14 +177,17 @@ class TrainingPipeline:
             optimizer=optimizer,
         )
 
-    async def persist_model(self) -> None:
+    async def _persist_model(self) -> None:
         model_name = self.model_info.name
-        config_dict = asdict(self.model_info)
+
+        model_info = self.model_info
+        model_info: Any # Bad workaround, because as dict doesn't want to recognise model info as DataclassInstance
+        config_dict = asdict(model_info)
 
         await self.model_repository.add_model(
             instrument_id=self.model_info.instrument_id,
             name=model_name,
-            model_type=self.model_info.model_type,
+            model_type=ModelType(self.model_info.model_type), #TODO: use ModelKind
             model=self.model,
             configuration=json.dumps(config_dict, indent=4, cls=DateTimeEncoder)
         )

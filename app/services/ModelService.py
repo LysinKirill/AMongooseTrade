@@ -1,6 +1,10 @@
+import asyncio
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 from app.domain.exceptions.model.ModelKindResolveFailedException import ModelKindResolveFailedException
 from app.domain.exceptions.model.TrainingSessionNotFoundException import TrainingSessionNotFoundException
+from app.domain.exceptions.user.UserNotFoundException import UserNotFoundException
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
 from app.domain.exceptions.validation.ValidationException import ValidationException
 from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
@@ -14,9 +18,11 @@ from app.domain.models.ml_model.responses.GetAllModelsInfoResponseModel import G
 from app.domain.models.ml_model.responses.GetModelResponseModel import GetModelResponseModel
 from app.domain.models.ml_model.responses.GetTrainingSessionsByStatusResponseModel import \
     GetTrainingSessionsByStatusResponseModel
-from app.domain.services.IModelService import IModelService, TrainingSessionId
+from app.domain.services.IClaimValuesService import IClaimValuesService
+from app.domain.services.IModelService import IModelService, TrainingSessionId, TrainingTask
 from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.ITrainingSessionRepository import ITrainingSessionRepository
+from dataAccess.interfaces.IUserRepository import IUserRepository
 from dataAccess.models.model.CandleInterval import CandleInterval
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
@@ -24,17 +30,28 @@ from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
 from dataAccess.models.model.config import ConfigRecord
 from dataAccess.models.model.config.LstmConfigRecord import LstmConfigRecord
+from ml.configuration.FullModelInfo import FullModelInfo
+from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
 from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
+from ml.training.TrainingPipeline import TrainingPipeline
+from ml.oneMinute.LSTM.training.train import train_model as train_model_func #TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
 
 
 class ModelService(IModelService):
     def __init__(
         self,
         model_repository: IModelRepository,
-        training_session_repository: ITrainingSessionRepository
+        training_session_repository: ITrainingSessionRepository,
+        user_repository: IUserRepository,
+        claim_values_service: IClaimValuesService,
+        max_concurrent_training_sessions: int = 3
     ):
         self.model_repository = model_repository
         self.training_session_repository = training_session_repository
+        self.user_repository = user_repository
+        self.claim_values_service = claim_values_service
+        self.logger = logging.getLogger(__class__.__name__)
+        self.executor = ThreadPoolExecutor(max_workers=max_concurrent_training_sessions)
 
     async def get_model(self, model_id: int) -> GetModelResponseModel:
         model = await self.model_repository.get_model(model_id)
@@ -96,6 +113,64 @@ class ModelService(IModelService):
             return
 
         raise TrainingSessionNotFoundException(training_session_id, "PostgreSQL training_sessions table")
+
+    async def train_model(self, training_session_id: TrainingSessionId) -> TrainingTask:
+        session = await self.training_session_repository.get_training_session(training_session_id=training_session_id)
+        if session is None:
+            raise TrainingSessionNotFoundException(training_session_id, "PostgreSQL training_sessions table")
+
+        model_configuration = ModelService._get_model_kind_from_config(session.config)
+        user_email = await self.claim_values_service.get_email()
+        user = await self.user_repository.get_user_by_email(user_email)
+        if user is None:
+            raise UserNotFoundException("PostgreSQL user not found", user_email=user_email)
+
+        model_info = FullModelInfo(
+            id=0,  #TODO: most likely unused: figure out usages and delete
+            instrument_id=session.instrument_id,
+            name=session.model_name,
+            model_type=session.model_type.value,
+            created_at=None,        #TODO: get rid off
+            model_configuration=model_configuration,
+            normalizer_mins=None,   #TODO: no trained parameters exist at this point, which means FullModelInfo is shared across different incompatible usages
+            normalizer_maxs=None,
+        )
+
+        pipeline = TrainingPipeline(
+            training_configuration=session.config,
+            model_info=model_info,
+            model_cls=StockPriceLstm,   #TODO: should be deduced from ModelKind
+            training_func=train_model_func,
+            invest_api_key=user.invest_api_key,
+        )
+
+        future = self.executor.submit(
+            self._run_pipeline_in_thread,
+            pipeline,
+            training_session_id
+        )
+        return future
+
+    def _run_pipeline_in_thread(self, pipeline: TrainingPipeline, session_id: TrainingSessionId):
+        """
+        Run the training pipeline in a separate thread.
+        """
+        loop = asyncio.new_event_loop()
+        try:
+            asyncio.set_event_loop(loop)
+            loop.run_until_complete(pipeline.run_pipeline())
+            loop.run_until_complete(self.training_session_repository.update_training_session_status(
+                training_session_id=session_id,
+                status=TrainingSessionStatus.COMPLETED
+            ))
+        except Exception:
+            loop.run_until_complete(self.training_session_repository.update_training_session_status(
+                training_session_id=session_id,
+                status=TrainingSessionStatus.FAILED
+            ))
+        finally:
+            if loop and not loop.is_closed():
+                loop.close()
 
     @staticmethod
     def _get_domain_model(model: ShortModelInfo) -> ShortModelInfoModel:

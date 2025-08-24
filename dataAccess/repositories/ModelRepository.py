@@ -31,7 +31,7 @@ class ModelRepository(IModelRepository):
             name: str,
             model_type: ModelType,
             model: torch.nn.Module,
-            configuration: Any | None = None
+            configuration: Any | None = None #TODO: use proper typing: ModelKind?
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync

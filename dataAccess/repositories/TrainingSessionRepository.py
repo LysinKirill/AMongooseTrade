@@ -35,7 +35,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             instrument_id: str,
             model_name: str,
             model_type: ModelType,
-            configuration: Any | None,
+            configuration: Any | None, #TODO: add proper typing
             train_period_start: datetime,
             train_period_end: datetime,
             candle_interval: CandleInterval

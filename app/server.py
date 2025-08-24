@@ -180,8 +180,11 @@ class Container(containers.DeclarativeContainer):
     model_service = providers.Factory(
         ModelService,
         model_repository=model_repository,
-        training_session_repository=training_session_repository
+        training_session_repository=training_session_repository,
+        user_repository=user_repository,
+        claim_values_service=claim_values_service
     )
+
     candle_generator_factory = providers.Singleton(
         ApiCandleGenerator,
         marketdata_client=marketdata_client,
