@@ -36,14 +36,14 @@ class TrainingSessionRecord:
             train_period_start: datetime,
             train_period_end: datetime,
             model_name: str,
-            model_type: ModelType,
+            model_type: str,
             config: dict[str, Any],
             trained_model_id: int | None,
             candle_interval: CandleInterval,
             created_at: datetime,
             started_by_user_id: int
     ):
-        config_cls = TrainingSessionRecord._get_config_class(model_type)
+        config_cls = TrainingSessionRecord._get_config_class(ModelType(model_type))
         model_config = config_cls.from_query_row(config)
 
         return cls(
@@ -55,7 +55,7 @@ class TrainingSessionRecord:
             train_period_start=train_period_start,
             train_period_end=train_period_end,
             model_name=model_name,
-            model_type=model_type,
+            model_type=ModelType(model_type),
             config=model_config,
             trained_model_id=trained_model_id,
             candle_interval=candle_interval,

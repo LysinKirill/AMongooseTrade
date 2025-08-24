@@ -174,6 +174,7 @@ class ModelService(IModelService):
                 training_session_id=session_id,
                 status=TrainingSessionStatus.FAILED
             ))
+            raise
         finally:
             if loop and not loop.is_closed():
                 loop.close()

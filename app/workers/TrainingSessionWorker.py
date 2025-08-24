@@ -21,12 +21,13 @@ class TrainingSessionWorker(BackgroundWorker):
         self.max_simultaneous_sessions = max_simultaneous_sessions
         self.active_sessions: Dict[TrainingSessionId, Future] = {}
         self.lock = asyncio.Lock()
+        self.main_loop = asyncio.get_event_loop()
 
-    async def _run_iteration(self) -> None:
+    async def _run_iteration(self):
         logger.debug(f"Running iteration of {self.__class__.__name__}")
 
         pending_result = await self.model_service.get_training_sessions_by_status(TrainingSessionStatusModel.PENDING)
-        pending = pending_result.sessions
+        pending = pending_result.sessions if hasattr(pending_result, 'sessions') else []
 
         async with self.lock:
             available_slots = self.max_simultaneous_sessions - len(self.active_sessions)
@@ -38,19 +39,24 @@ class TrainingSessionWorker(BackgroundWorker):
                     try:
                         future = await self.model_service.train_model(session.id)
                         self.active_sessions[session.id] = future
+
                         future.add_done_callback(
-                            lambda f, sid=session.id: asyncio.create_task(
-                                self._handle_session_completion(sid)
-                            )
+                            lambda f, sid=session.id: self._handle_future_completion_threadsafe(sid)
                         )
                     except Exception as e:
-                        logger.error(f"Failed to start training for session {session.id}."
-                                     f"Changing session status to Failed."
+                        logger.error(f"Failed to start training for session {session.id}. "
+                                     f"Changing session status to Failed.\n"
                                      f"Reason of failure: {str(e)}.")
                         await self.model_service.update_training_session_status(
                             session.id,
                             TrainingSessionStatusModel.FAILED,
                         )
+
+    def _handle_future_completion_threadsafe(self, session_id: TrainingSessionId):
+        asyncio.run_coroutine_threadsafe(
+            self._handle_session_completion(session_id),
+            self.main_loop
+        )
 
     async def _handle_session_completion(self, session_id: TrainingSessionId) -> None:
         async with self.lock:
