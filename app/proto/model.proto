@@ -42,6 +42,9 @@ message TrainingSession {
   string model_name = 8;
   google.protobuf.Int64Value created_model_id = 9;
   ModelKind model_kind = 10;
+  int32 batch_size = 11;
+  int32 epochs = 12;
+  float learning_rate = 13;
 }
 
 enum TrainingSessionStatus {
@@ -64,6 +67,9 @@ message StartTrainingRequest {
   google.protobuf.Timestamp train_period_end = 4;
   string model_name = 5;
   ModelKind model_kind = 6;
+  int32 batch_size = 7;
+  int32 epochs = 8;
+  float learning_rate = 9;
 }
 
 enum CandleInterval {
@@ -147,4 +153,5 @@ message ShortModelInfo {
 message LstmModelKind {
   int32 hidden_size = 1;
   int32 num_layers = 2;
+  int32 sequence_length = 3;
 }
