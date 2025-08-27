@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import traceback
 from typing import Dict
 from concurrent.futures import Future
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
@@ -46,7 +47,8 @@ class TrainingSessionWorker(BackgroundWorker):
                     except Exception as e:
                         logger.error(f"Failed to start training for session {session.id}. "
                                      f"Changing session status to Failed.\n"
-                                     f"Reason of failure: {str(e)}.")
+                                     f"Reason of failure: {str(e)}.\n"
+                                     f"Traceback: {traceback.format_exc()}")
                         await self.model_service.update_training_session_status(
                             session.id,
                             TrainingSessionStatusModel.FAILED,

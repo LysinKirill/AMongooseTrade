@@ -1,7 +1,5 @@
 import torch.nn as nn
-
 from ml.configuration.FullModelInfo import FullModelInfo
-from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
 
 
 class StockPriceLstm(nn.Module):
@@ -11,16 +9,20 @@ class StockPriceLstm(nn.Module):
     ):
         super().__init__()
         configuration = model_info.model_configuration
-        configuration: LstmConfiguration
+
+        #TODO: use configuration instead of hardcoded parameters
+        input_size = 1
+        output_size = 1
+        dropout = 0
 
         self.lstm = nn.LSTM(
-            input_size=configuration.input_size,
-            hidden_size=configuration.hidden_layer_size,
+            input_size=input_size,
+            hidden_size=configuration.hidden_size,
             num_layers=configuration.num_layers,
-            dropout=configuration.dropout,
+            dropout=dropout,
             batch_first=True
         )
-        self.fc = nn.Linear(configuration.hidden_layer_size, configuration.output_size)
+        self.fc = nn.Linear(configuration.hidden_size, output_size)
 
         for name, param in self.lstm.named_parameters():
             if 'weight' in name:

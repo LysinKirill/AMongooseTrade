@@ -20,3 +20,6 @@ class TrainingSessionModel:
     trained_model_id: int | None
     candle_interval: CandleIntervalModel
     started_by_user_id: int
+    batch_size: int
+    learning_rate: float
+    epochs: int

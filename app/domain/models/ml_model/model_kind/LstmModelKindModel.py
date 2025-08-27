@@ -5,3 +5,4 @@ from dataclasses import dataclass
 class LstmModelKindModel:
     hidden_size: int
     num_layers: int
+    sequence_length: int

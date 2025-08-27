@@ -33,6 +33,7 @@ from dataAccess.models.model.config.LstmConfigRecord import LstmConfigRecord
 from ml.configuration.FullModelInfo import FullModelInfo
 from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
 from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
+from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
 from ml.training.TrainingPipeline import TrainingPipeline
 from ml.oneMinute.LSTM.training.train import train_model as train_model_func #TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
 
@@ -87,6 +88,9 @@ class ModelService(IModelService):
             train_period_end=request.train_period_end,
             candle_interval=request.candle_interval,
             started_by_user_id=user.id,
+            batch_size=request.batch_size,
+            learning_rate=request.learning_rate,
+            epochs=request.epochs
         )
         return training_session_id
 
@@ -126,6 +130,8 @@ class ModelService(IModelService):
             raise TrainingSessionNotFoundException(training_session_id, "PostgreSQL training_sessions table")
 
         model_configuration = ModelService._get_model_kind_from_config(session.config)
+        training_configuration = ModelService._get_training_configuration(ModelService._get_domain_training_session(session))
+
         #TODO: we can optimise this method by performing only a single call to db and returning full user info with training session info
         user = await self.user_repository.get_user_by_id(session.started_by_user_id)
         if user is None:
@@ -143,7 +149,7 @@ class ModelService(IModelService):
         )
 
         pipeline = TrainingPipeline(
-            training_configuration=session.config,
+            training_configuration=training_configuration,
             model_info=model_info,
             model_cls=StockPriceLstm,   #TODO: should be deduced from ModelKind
             training_func=train_model_func,
@@ -180,6 +186,19 @@ class ModelService(IModelService):
                 loop.close()
 
     @staticmethod
+    def _get_training_configuration(
+            session: TrainingSessionModel
+    ) -> TrainingConfiguration: #TODO: should be a general configuration class. Is there a need for separate class considering there is a one to one mapping?
+        return TrainingConfiguration(
+            instrument_id=session.instrument_id,
+            train_period_start_utc=session.train_period_start,
+            train_period_end_utc=session.train_period_end,
+            batch_size=session.batch_size,
+            epochs=session.epochs,
+            learning_rate=session.learning_rate,
+        )
+
+    @staticmethod
     def _get_domain_model(model: ShortModelInfo) -> ShortModelInfoModel:
         return ShortModelInfoModel(
             id=model.id,
@@ -209,6 +228,9 @@ class ModelService(IModelService):
             trained_model_id=db_session.trained_model_id,
             candle_interval=ModelService._get_domain_candle_interval(db_session.candle_interval),
             started_by_user_id=db_session.started_by_user_id,
+            epochs=db_session.epochs,
+            learning_rate=db_session.learning_rate,
+            batch_size=db_session.batch_size
         )
 
     @staticmethod
@@ -219,6 +241,7 @@ class ModelService(IModelService):
                 return LstmModelKindModel(
                     hidden_size=config.hidden_layer_size,
                     num_layers=config.num_layers,
+                    sequence_length=config.sequence_length
                 )
             case _: raise ModelKindResolveFailedException(
                 resolve_failure_reason=f"Unable to resolve model kind for config: {config}"
@@ -239,6 +262,7 @@ class ModelService(IModelService):
                     input_size=1,
                     hidden_layer_size=model_kind.hidden_size,
                     num_layers=model_kind.num_layers,
+                    sequence_length=model_kind.sequence_length,
                     output_size=1,
                     dropout=0.0
                 )

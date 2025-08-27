@@ -12,3 +12,6 @@ class StartTrainingRequestModel:
     train_period_end: datetime
     model_name: str
     model_kind: ModelKindModel
+    learning_rate: float
+    batch_size: int
+    epochs: int

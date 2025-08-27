@@ -19,7 +19,7 @@ from ml.configuration.FullModelInfo import FullModelInfo
 from ml.SequenceDataset import SequenceDataset
 from ml.TInvestDataProvider import TInvestDataProvider
 from ml.dataAugmentation.Normalizer import Normalizer
-
+from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
 
 logging.basicConfig(
     level=logging.INFO,
@@ -31,7 +31,7 @@ logging.basicConfig(
 class TrainingPipeline:
     def __init__(
             self,
-            training_configuration,
+            training_configuration: TrainingConfiguration, #TODO: should not be tied to LSTM
             model_info: FullModelInfo,
             model_cls: Type[torch.nn.Module], #TODO: should be deduced based on ModelKind
             training_func: Callable,
@@ -151,7 +151,11 @@ class TrainingPipeline:
 
 
     def _setup_dataset(self) -> None:
-        training_dataset = SequenceDataset(self.training_df, seq_length=self.training_configuration.sequence_length)
+        if not hasattr(self.model_info.model_configuration, "sequence_length"):
+            raise NotImplementedError("Currently training pipeline requires sequence length to be set")
+
+        sequence_length = self.model_info.model_configuration.sequence_length
+        training_dataset = SequenceDataset(self.training_df, seq_length=sequence_length)
         train_size = int(0.8 * len(training_dataset))
         test_size = len(training_dataset) - train_size
         train_dataset, test_dataset = torch.utils.data.random_split(training_dataset, [train_size, test_size])

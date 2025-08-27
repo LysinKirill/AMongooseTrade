@@ -85,7 +85,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
     @exception_handler
     @request_response_logging()
     @jwt_authorization
-    async def StartTraining(self, request, context) -> model_pb2.StartTrainingResponse:
+    async def StartTraining(self, request: model_pb2.StartTrainingRequest, context) -> model_pb2.StartTrainingResponse:
         start_model_training_request = StartTrainingRequestModel(
             instrument_id=request.instrument_id,
             candle_interval=ModelGrpcService._get_domain_candle_interval(request.candle_interval),
@@ -93,6 +93,9 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             train_period_end=request.train_period_end.ToDatetime(),
             model_name=request.model_name,
             model_kind=ModelGrpcService._get_domain_model_kind(request.model_kind),
+            learning_rate=request.learning_rate,
+            epochs=request.epochs,
+            batch_size=request.batch_size,
         )
         started_training_session_id = await self.model_service.start_training_session(start_model_training_request)
         return model_pb2.StartTrainingResponse(training_session_id=started_training_session_id)
@@ -167,6 +170,9 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             model_name = domain_session.model_name,
             created_model_id = domain_session.trained_model_id,
             model_kind = ModelGrpcService._get_grpc_model_kind(domain_session.model_kind),
+            batch_size = domain_session.batch_size,
+            learning_rate = domain_session.learning_rate,
+            epochs = domain_session.epochs
         )
 
     @staticmethod
@@ -178,6 +184,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
                 lstm_kind = model_pb2.LstmModelKind(
                     hidden_size=model_kind.hidden_size,
                     num_layers=model_kind.num_layers,
+                    sequence_length=model_kind.sequence_length
                 )
                 message.lstm.CopyFrom(lstm_kind)
             case _:
@@ -209,6 +216,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
                 return LstmModelKindModel(
                     hidden_size=lstm.hidden_size,
                     num_layers=lstm.num_layers,
+                    sequence_length=lstm.sequence_length
                 )
             case _: raise ValueError(f"Model kind {model_kind.WhichOneof('kind')} is not supported")
 
