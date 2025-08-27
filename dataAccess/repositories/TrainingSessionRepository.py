@@ -29,7 +29,10 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             ts.trained_model_id,
             ts.candle_interval,
             ts.instrument_id,
-            ts.started_by_user_id'''
+            ts.started_by_user_id,
+            ts.batch_size,
+            ts.learning_rate,
+            ts.epochs'''
 
     async def create_training_session(
             self,
@@ -40,7 +43,10 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             train_period_start: datetime,
             train_period_end: datetime,
             candle_interval: CandleInterval,
-            started_by_user_id: int
+            started_by_user_id: int,
+            batch_size: int,
+            learning_rate: float,
+            epochs: int
     ) -> TrainingSessionId:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -57,7 +63,10 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     config,
                     candle_interval,
                     instrument_id,
-                    started_by_user_id
+                    started_by_user_id,
+                    batch_size,
+                    learning_rate,
+                    epochs
                 )
                 VALUES
                 (
@@ -69,7 +78,10 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     ?config?,
                     ?candle_interval?,
                     ?instrument_id?,
-                    ?started_by_user_id?
+                    ?started_by_user_id?,
+                    ?batch_size?,
+                    ?learning_rate?,
+                    ?epochs?
                 )
                 RETURNING id;
                 ''',
@@ -83,6 +95,9 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     "candle_interval": candle_interval.value,
                     "instrument_id": instrument_id,
                     "started_by_user_id": started_by_user_id,
+                    "batch_size": batch_size,
+                    "learning_rate": learning_rate,
+                    "epochs": epochs
                 },
                 default=None
             )

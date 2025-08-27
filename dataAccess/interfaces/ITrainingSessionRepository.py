@@ -20,7 +20,10 @@ class ITrainingSessionRepository(ABC):
             train_period_start: datetime,
             train_period_end: datetime,
             candle_interval: CandleIntervalModel,
-            started_by_user_id: int
+            started_by_user_id: int,
+            batch_size: int,
+            learning_rate: float,
+            epochs: int,
     ) -> TrainingSessionId:
         pass
 
