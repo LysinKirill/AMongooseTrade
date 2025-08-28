@@ -167,7 +167,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
                     status = ?status?,
                     started_at = COALESCE(?started_at?, ts.started_at),
                     finished_at = COALESCE(?finished_at?, ts.finished_at),
-                    created_model_id = COALESCE(?created_model_id?, ts.created_model_id)
+                    trained_model_id = COALESCE(?created_model_id?, ts.trained_model_id)
                 WHERE ts.id = ?training_session_id?
                 ''',
                 param={

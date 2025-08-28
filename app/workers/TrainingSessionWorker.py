@@ -1,8 +1,11 @@
 import asyncio
 import logging
 import traceback
+from datetime import datetime, timezone
 from typing import Dict
 from concurrent.futures import Future
+
+from app.domain.models.ml_model.TrainingResultModel import TrainingResultModel
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.services.IModelService import IModelService, TrainingSessionId
 from app.workers.BackgroundWorker import BackgroundWorker
@@ -42,40 +45,54 @@ class TrainingSessionWorker(BackgroundWorker):
                         self.active_sessions[session.id] = future
 
                         future.add_done_callback(
-                            lambda f, sid=session.id: self._handle_future_completion_threadsafe(sid)
+                            lambda f, sid=session.id: asyncio.create_task(
+                                self._handle_future_completion_threadsafe(f, sid)
+                            )
                         )
                     except Exception as e:
                         logger.error(f"Failed to start training for session {session.id}. "
                                      f"Changing session status to Failed.\n"
                                      f"Reason of failure: {str(e)}.\n"
                                      f"Traceback: {traceback.format_exc()}")
-                        await self.model_service.update_training_session_status(
+                        await self.model_service.update_training_session(
                             session.id,
                             TrainingSessionStatusModel.FAILED,
                         )
 
-    def _handle_future_completion_threadsafe(self, session_id: TrainingSessionId):
+    def _handle_future_completion_threadsafe(self, future: Future[TrainingResultModel], session_id: TrainingSessionId):
         asyncio.run_coroutine_threadsafe(
-            self._handle_session_completion(session_id),
+            self._handle_session_completion(future, session_id),
             self.main_loop
         )
 
-    async def _handle_session_completion(self, session_id: TrainingSessionId) -> None:
+    async def _handle_session_completion(self, future: Future[TrainingResultModel], session_id: TrainingSessionId) -> None:
         async with self.lock:
             if session_id in self.active_sessions:
-                future = self.active_sessions[session_id]
-
                 try:
-                    future.result()
+                    training_result = future.result()
 
-                    await self.model_service.update_training_session_status(
-                        training_session_id=session_id
+                    await self.model_service.update_training_session(
+                        training_session_id=session_id,
+                        new_status=TrainingSessionStatusModel.COMPLETED,
+                        created_model_id=training_result.created_model_id,
+                        finished_at=datetime.now(timezone.utc)
                     )
                     logger.info(f"Session {session_id} completed successfully")
                 except asyncio.CancelledError:
+                    await self.model_service.update_training_session(
+                        training_session_id=session_id,
+                        new_status=TrainingSessionStatusModel.CANCELLED,
+                        finished_at=datetime.now(timezone.utc)
+                    )
                     logger.info(f"Session {session_id} was cancelled")
                 except Exception as e:
-                    logger.error(f"Session {session_id} failed with error: {str(e)}")
+                    await self.model_service.update_training_session(
+                        training_session_id=session_id,
+                        new_status=TrainingSessionStatusModel.FAILED,
+                        finished_at=datetime.now(timezone.utc)
+                    )
+                    logger.error(f"Session {session_id} failed with error: {str(e)}\n"
+                                 f"Traceback: {traceback.format_exc()}")
 
                 del self.active_sessions[session_id]
 
@@ -111,7 +128,7 @@ class TrainingSessionWorker(BackgroundWorker):
     async def _cancel_session(self, session_id: TrainingSessionId, future: Future):
         """Cancel a session through the service and wait for completion"""
         try:
-            await self.model_service.update_training_session_status(
+            await self.model_service.update_training_session(
                 training_session_id=session_id,
                 new_status=TrainingSessionStatusModel.CANCELLED
             )

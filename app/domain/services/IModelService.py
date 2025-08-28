@@ -1,13 +1,15 @@
 from abc import ABC, abstractmethod
 from asyncio import Future
+from datetime import datetime
 
+from app.domain.models.ml_model.TrainingResultModel import TrainingResultModel
 from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel, TrainingSessionId
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.models.ml_model.requests.StartTrainingRequestModel import StartTrainingRequestModel
 from app.domain.models.ml_model.responses.GetAllModelsInfoResponseModel import GetAllModelsInfoResponseModel
 from app.domain.models.ml_model.responses.GetTrainingSessionsByStatusResponseModel import \
     GetTrainingSessionsByStatusResponseModel
-type TrainingTask = Future
+type TrainingTask = Future[TrainingResultModel]
 
 class IModelService(ABC):
     @abstractmethod
@@ -18,11 +20,13 @@ class IModelService(ABC):
     async def start_training_session(self, request: StartTrainingRequestModel) -> TrainingSessionId:
         pass
 
-    @abstractmethod
-    async def update_training_session_status(
+    async def update_training_session(
             self,
             training_session_id: TrainingSessionId,
-            new_status: TrainingSessionStatusModel
+            new_status: TrainingSessionStatusModel,
+            started_at: datetime | None = None,
+            finished_at: datetime | None = None,
+            created_model_id: int | None = None
     ) -> None:
         pass
 

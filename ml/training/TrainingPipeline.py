@@ -11,6 +11,7 @@ from typing import Callable
 from dotenv import load_dotenv
 from torch.utils.data import DataLoader
 from pandas import DataFrame
+from app.domain.models.ml_model.TrainingResultModel import TrainingResultModel
 from app.infrastructure.encoders.DateTimeEncoder import DateTimeEncoder
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.repositories.ModelRepository import ModelRepository
@@ -73,10 +74,10 @@ class TrainingPipeline:
         self.model: torch.nn.Module | None = None
         self.created_model_id: int | None = None
 
-    async def run_pipeline(self):
+    async def run_pipeline(self) -> TrainingResultModel:
         for pipeline_step in self.pipeline:
             try:
-                self.logger.info(f"Running {pipeline_step.__name__}")
+                self.logger.debug(f"Running {pipeline_step.__name__}")
                 if asyncio.iscoroutinefunction(pipeline_step):
                     await pipeline_step()
                 else:
@@ -88,6 +89,10 @@ class TrainingPipeline:
                                   f"Resetting pipeline state...")
                 self.reset()
                 raise
+
+        if self.created_model_id is None:
+            raise Exception("Expected created_model_id to not be None! Check training pipline implementation.")
+        return TrainingResultModel(created_model_id = self.created_model_id)
 
     def reset(self):
         self.model = None

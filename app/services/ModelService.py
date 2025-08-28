@@ -110,14 +110,20 @@ class ModelService(IModelService):
             sessions=list(map(ModelService._get_domain_training_session, training_sessions_in_status))
         )
 
-    async def update_training_session_status(
+    async def update_training_session(
             self,
             training_session_id: TrainingSessionId,
-            new_status: TrainingSessionStatusModel
+            new_status: TrainingSessionStatusModel,
+            started_at: datetime | None = None,
+            finished_at: datetime | None = None,
+            created_model_id: int | None = None
     ) -> None:
         status_update_success = await self.training_session_repository.update_training_session_status(
             training_session_id=training_session_id,
-            status=ModelService._get_db_training_session_status(new_status)
+            status=ModelService._get_db_training_session_status(new_status),
+            started_at=started_at,
+            finished_at=finished_at,
+            created_model_id=created_model_id,
         )
 
         if status_update_success:
@@ -157,25 +163,28 @@ class ModelService(IModelService):
             invest_api_key=user.invest_api_key,
         )
 
-        future = self.executor.submit(
+        thread_future = self.executor.submit(
             self._run_pipeline_in_thread,
             pipeline,
             training_session_id
         )
 
-        # after pipeline has run to completion call await self.training_session_repository.update_status_and_timestamps
-        # can we add callback on failed to also set fields?
-
-        return future
+        return asyncio.wrap_future(thread_future)
 
     def _run_pipeline_in_thread(self, pipeline: TrainingPipeline, session_id: TrainingSessionId):
         """
         Run the training pipeline in a separate thread.
         """
         loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
         try:
-            asyncio.set_event_loop(loop)
-            loop.run_until_complete(pipeline.run_pipeline())
+            loop.run_until_complete(self.training_session_repository.update_training_session_status(
+                training_session_id=session_id,
+                status=TrainingSessionStatus.RUNNING,
+                started_at=datetime.now(timezone.utc)
+            ))
+
+            result = loop.run_until_complete(pipeline.run_pipeline())
 
             loop.run_until_complete(self.training_session_repository.update_training_session_status(
                 training_session_id=session_id,
@@ -183,6 +192,7 @@ class ModelService(IModelService):
                 finished_at=datetime.now(timezone.utc),
                 created_model_id=pipeline.created_model_id,
             ))
+            return result
         except Exception:
             loop.run_until_complete(self.training_session_repository.update_training_session_status(
                 training_session_id=session_id,
