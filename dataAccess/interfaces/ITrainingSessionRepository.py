@@ -45,6 +45,9 @@ class ITrainingSessionRepository(ABC):
     async def update_training_session_status(
             self,
             training_session_id: TrainingSessionId,
-            status: TrainingSessionStatus
+            status: TrainingSessionStatus,
+            started_at: datetime | None = None,
+            finished_at: datetime | None = None,
+            created_model_id: int | None = None
     ) -> bool:
         pass

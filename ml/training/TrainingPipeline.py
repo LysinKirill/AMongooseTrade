@@ -71,6 +71,7 @@ class TrainingPipeline:
         self.training_df: DataFrame | None = None
         self.device: str | None = None
         self.model: torch.nn.Module | None = None
+        self.created_model_id: int | None = None
 
     async def run_pipeline(self):
         for pipeline_step in self.pipeline:
@@ -93,6 +94,7 @@ class TrainingPipeline:
         self.training_df = None
         self.train_loader = None
         self.test_loader = None
+        self.created_model_id = None
 
     def _log_configuration(self) -> None:
         logger = self.logger
@@ -188,7 +190,7 @@ class TrainingPipeline:
         model_info: Any # Bad workaround, because as dict doesn't want to recognise model info as DataclassInstance
         config_dict = asdict(model_info)
 
-        await self.model_repository.add_model(
+        self.created_model_id = await self.model_repository.add_model(
             instrument_id=self.model_info.instrument_id,
             name=model_name,
             model_type=ModelType(self.model_info.model_type), #TODO: use ModelKind

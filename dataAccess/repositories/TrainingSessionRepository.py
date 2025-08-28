@@ -152,7 +152,10 @@ class TrainingSessionRepository(ITrainingSessionRepository):
     async def update_training_session_status(
             self,
             training_session_id: TrainingSessionId,
-            status: TrainingSessionStatus
+            status: TrainingSessionStatus,
+            started_at: datetime | None = None,
+            finished_at: datetime | None = None,
+            created_model_id: int | None = None
     ) -> bool:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -160,12 +163,19 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             affected_rows = await commands.execute_async(
                 f'''
                 UPDATE training_sessions ts
-                SET status = ?status?
+                SET 
+                    status = ?status?,
+                    started_at = COALESCE(?started_at?, ts.started_at),
+                    finished_at = COALESCE(?finished_at?, ts.finished_at),
+                    created_model_id = COALESCE(?created_model_id?, ts.created_model_id)
                 WHERE ts.id = ?training_session_id?
                 ''',
                 param={
                     "training_session_id": training_session_id,
-                    "status": status.value
+                    "status": status.value,
+                    "started_at": started_at,
+                    "finished_at": finished_at,
+                    "created_model_id": created_model_id,
                 }
             )
 

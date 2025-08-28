@@ -67,6 +67,10 @@ class TrainingSessionWorker(BackgroundWorker):
 
                 try:
                     future.result()
+
+                    await self.model_service.update_training_session_status(
+                        training_session_id=session_id
+                    )
                     logger.info(f"Session {session_id} completed successfully")
                 except asyncio.CancelledError:
                     logger.info(f"Session {session_id} was cancelled")

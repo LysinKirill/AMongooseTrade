@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from typing import Any
 from app.domain.exceptions.model.ModelKindResolveFailedException import ModelKindResolveFailedException
 from app.domain.exceptions.model.TrainingSessionNotFoundException import TrainingSessionNotFoundException
@@ -161,6 +162,10 @@ class ModelService(IModelService):
             pipeline,
             training_session_id
         )
+
+        # after pipeline has run to completion call await self.training_session_repository.update_status_and_timestamps
+        # can we add callback on failed to also set fields?
+
         return future
 
     def _run_pipeline_in_thread(self, pipeline: TrainingPipeline, session_id: TrainingSessionId):
@@ -171,14 +176,18 @@ class ModelService(IModelService):
         try:
             asyncio.set_event_loop(loop)
             loop.run_until_complete(pipeline.run_pipeline())
+
             loop.run_until_complete(self.training_session_repository.update_training_session_status(
                 training_session_id=session_id,
-                status=TrainingSessionStatus.COMPLETED
+                status=TrainingSessionStatus.COMPLETED,
+                finished_at=datetime.now(timezone.utc),
+                created_model_id=pipeline.created_model_id,
             ))
         except Exception:
             loop.run_until_complete(self.training_session_repository.update_training_session_status(
                 training_session_id=session_id,
-                status=TrainingSessionStatus.FAILED
+                status=TrainingSessionStatus.FAILED,
+                finished_at=datetime.now(timezone.utc),
             ))
             raise
         finally:
