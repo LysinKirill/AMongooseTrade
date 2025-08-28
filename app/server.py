@@ -50,6 +50,7 @@ from ml.data.configuration.BackoffStrategy import BackoffStrategy
 from ml.data.configuration.RetryPolicyConfiguration import RetryPolicyConfiguration
 
 
+logging.getLogger('asyncio').setLevel(logging.CRITICAL)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
