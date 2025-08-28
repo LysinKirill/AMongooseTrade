@@ -15,3 +15,8 @@ class BusinessErrorCode(Enum):
     AmbiguousInstrument = 9
     InvestAccountNotFound = 10
     IncompletePortfolio = 11
+    ModelKindResolveFailed = 12
+    TrainingSessionNotFound = 13
+
+    def __str__(self) -> str    :
+        return self.name

@@ -24,37 +24,58 @@ _sym_db = _symbol_database.Default()
 
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
+from google.protobuf import wrappers_pb2 as google_dot_protobuf_dot_wrappers__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0bmodel.proto\x12\x05model\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"/\n\x17GetExecutionInfoRequest\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"\x84\x03\n\rExecutionInfo\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\x12&\n\x06status\x18\x02 \x01(\x0e\x32\x16.model.ExecutionStatus\x12.\n\nstarted_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0b\x66inished_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12,\n\x08\x64\x65\x61\x64line\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x12\n\nmax_budget\x18\x06 \x01(\x01\x12\x15\n\rcurrent_spent\x18\x07 \x01(\x01\x12\x14\n\x0cshares_owned\x18\x08 \x01(\x05\x12\"\n\tuser_info\x18\t \x01(\x0b\x32\x0f.model.UserInfo\x12)\n\nmodel_info\x18\n \x01(\x0b\x32\x15.model.ShortModelInfo\x12\x16\n\x0eis_paper_trade\x18\x0b \x01(\x08\"%\n\x08UserInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\r\n\x05\x65mail\x18\x02 \x01(\t\",\n\x14StopExecutionRequest\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"1\n\x19GetExecutionStatusRequest\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"D\n\x1aGetExecutionStatusResponse\x12&\n\x06status\x18\x01 \x01(\x0e\x32\x16.model.ExecutionStatus\"\x82\x01\n\x15StartExecutionRequest\x12\x10\n\x08model_id\x18\x01 \x01(\x03\x12\x17\n\x0finitial_balance\x18\x02 \x01(\x01\x12&\n\x1emax_execution_duration_seconds\x18\x03 \x01(\x05\x12\x16\n\x0eis_paper_trade\x18\x04 \x01(\x08\".\n\x16StartExecutionResponse\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"=\n\x14GetAllModelsResponse\x12%\n\x06models\x18\x01 \x03(\x0b\x32\x15.model.ShortModelInfo\"\x7f\n\x0eShortModelInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\x15\n\rinstrument_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x0c\n\x04type\x18\x04 \x01(\t\x12.\n\ncreated_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp*\xa3\x01\n\x0f\x45xecutionStatus\x12\x1b\n\x17\x45xecutionStatus_Unknown\x10\x00\x12\x1b\n\x17\x45xecutionStatus_Pending\x10\x01\x12\x1b\n\x17\x45xecutionStatus_Running\x10\x02\x12\x1a\n\x16\x45xecutionStatus_Failed\x10\x03\x12\x1d\n\x19\x45xecutionStatus_Completed\x10\x04\x32\x97\x03\n\x0cModelService\x12\x45\n\x0cGetAllModels\x12\x16.google.protobuf.Empty\x1a\x1b.model.GetAllModelsResponse\"\x00\x12O\n\x0eStartExecution\x12\x1c.model.StartExecutionRequest\x1a\x1d.model.StartExecutionResponse\"\x00\x12\x46\n\rStopExecution\x12\x1b.model.StopExecutionRequest\x1a\x16.google.protobuf.Empty\"\x00\x12[\n\x12GetExecutionStatus\x12 .model.GetExecutionStatusRequest\x1a!.model.GetExecutionStatusResponse\"\x00\x12J\n\x10GetExecutionInfo\x12\x1e.model.GetExecutionInfoRequest\x1a\x14.model.ExecutionInfo\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0bmodel.proto\x12\x05model\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\"R\n\"GetTrainingSessionsByStatusRequest\x12,\n\x06status\x18\x01 \x01(\x0e\x32\x1c.model.TrainingSessionStatus\"O\n#GetTrainingSessionsByStatusResponse\x12(\n\x08sessions\x18\x01 \x03(\x0b\x32\x16.model.TrainingSession\"9\n\tModelKind\x12$\n\x04lstm\x18\x01 \x01(\x0b\x32\x14.model.LstmModelKindH\x00\x42\x06\n\x04kind\"\xdd\x03\n\x0fTrainingSession\x12\n\n\x02id\x18\x01 \x01(\x03\x12\x15\n\rinstrument_id\x18\x02 \x01(\t\x12,\n\x06status\x18\x03 \x01(\x0e\x32\x1c.model.TrainingSessionStatus\x12.\n\nstarted_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0b\x66inished_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x36\n\x12train_period_start\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x34\n\x10train_period_end\x18\x07 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x12\n\nmodel_name\x18\x08 \x01(\t\x12\x35\n\x10\x63reated_model_id\x18\t \x01(\x0b\x32\x1b.google.protobuf.Int64Value\x12$\n\nmodel_kind\x18\n \x01(\x0b\x32\x10.model.ModelKind\x12\x12\n\nbatch_size\x18\x0b \x01(\x05\x12\x0e\n\x06\x65pochs\x18\x0c \x01(\x05\x12\x15\n\rlearning_rate\x18\r \x01(\x02\"8\n\x19GetTrainingSessionRequest\x12\x1b\n\x13training_session_id\x18\x01 \x01(\x03\"\xc0\x02\n\x14StartTrainingRequest\x12\x15\n\rinstrument_id\x18\x01 \x01(\t\x12.\n\x0f\x63\x61ndle_interval\x18\x02 \x01(\x0e\x32\x15.model.CandleInterval\x12\x36\n\x12train_period_start\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x34\n\x10train_period_end\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x12\n\nmodel_name\x18\x05 \x01(\t\x12$\n\nmodel_kind\x18\x06 \x01(\x0b\x32\x10.model.ModelKind\x12\x12\n\nbatch_size\x18\x07 \x01(\x05\x12\x0e\n\x06\x65pochs\x18\x08 \x01(\x05\x12\x15\n\rlearning_rate\x18\t \x01(\x02\"4\n\x15StartTrainingResponse\x12\x1b\n\x13training_session_id\x18\x01 \x01(\x03\"/\n\x17GetExecutionInfoRequest\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"\x84\x03\n\rExecutionInfo\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\x12&\n\x06status\x18\x02 \x01(\x0e\x32\x16.model.ExecutionStatus\x12.\n\nstarted_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0b\x66inished_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12,\n\x08\x64\x65\x61\x64line\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x12\n\nmax_budget\x18\x06 \x01(\x01\x12\x15\n\rcurrent_spent\x18\x07 \x01(\x01\x12\x14\n\x0cshares_owned\x18\x08 \x01(\x05\x12\"\n\tuser_info\x18\t \x01(\x0b\x32\x0f.model.UserInfo\x12)\n\nmodel_info\x18\n \x01(\x0b\x32\x15.model.ShortModelInfo\x12\x16\n\x0eis_paper_trade\x18\x0b \x01(\x08\"%\n\x08UserInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\r\n\x05\x65mail\x18\x02 \x01(\t\",\n\x14StopExecutionRequest\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"1\n\x19GetExecutionStatusRequest\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"D\n\x1aGetExecutionStatusResponse\x12&\n\x06status\x18\x01 \x01(\x0e\x32\x16.model.ExecutionStatus\"\x82\x01\n\x15StartExecutionRequest\x12\x10\n\x08model_id\x18\x01 \x01(\x03\x12\x17\n\x0finitial_balance\x18\x02 \x01(\x01\x12&\n\x1emax_execution_duration_seconds\x18\x03 \x01(\x05\x12\x16\n\x0eis_paper_trade\x18\x04 \x01(\x08\".\n\x16StartExecutionResponse\x12\x14\n\x0c\x65xecution_id\x18\x01 \x01(\x03\"=\n\x14GetAllModelsResponse\x12%\n\x06models\x18\x01 \x03(\x0b\x32\x15.model.ShortModelInfo\"\x7f\n\x0eShortModelInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\x15\n\rinstrument_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x0c\n\x04type\x18\x04 \x01(\t\x12.\n\ncreated_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\"Q\n\rLstmModelKind\x12\x13\n\x0bhidden_size\x18\x01 \x01(\x05\x12\x12\n\nnum_layers\x18\x02 \x01(\x05\x12\x17\n\x0fsequence_length\x18\x03 \x01(\x05*\xec\x01\n\x15TrainingSessionStatus\x12!\n\x1dTrainingSessionStatus_Unknown\x10\x00\x12!\n\x1dTrainingSessionStatus_Pending\x10\x01\x12!\n\x1dTrainingSessionStatus_Running\x10\x02\x12 \n\x1cTrainingSessionStatus_Failed\x10\x03\x12#\n\x1fTrainingSessionStatus_Completed\x10\x04\x12#\n\x1fTrainingSessionStatus_Cancelled\x10\x05*\xa8\x01\n\x0e\x43\x61ndleInterval\x12\x1a\n\x16\x43\x61ndleInterval_Unknown\x10\x00\x12\x1c\n\x18\x43\x61ndleInterval_OneMinute\x10\x01\x12\x1e\n\x1a\x43\x61ndleInterval_FiveMinutes\x10\x02\x12 \n\x1c\x43\x61ndleInterval_ThirtyMinutes\x10\x03\x12\x1a\n\x16\x43\x61ndleInterval_OneHour\x10\x04*\xa3\x01\n\x0f\x45xecutionStatus\x12\x1b\n\x17\x45xecutionStatus_Unknown\x10\x00\x12\x1b\n\x17\x45xecutionStatus_Pending\x10\x01\x12\x1b\n\x17\x45xecutionStatus_Running\x10\x02\x12\x1a\n\x16\x45xecutionStatus_Failed\x10\x03\x12\x1d\n\x19\x45xecutionStatus_Completed\x10\x04\x32\xaf\x05\n\x0cModelService\x12\x45\n\x0cGetAllModels\x12\x16.google.protobuf.Empty\x1a\x1b.model.GetAllModelsResponse\"\x00\x12O\n\x0eStartExecution\x12\x1c.model.StartExecutionRequest\x1a\x1d.model.StartExecutionResponse\"\x00\x12\x46\n\rStopExecution\x12\x1b.model.StopExecutionRequest\x1a\x16.google.protobuf.Empty\"\x00\x12[\n\x12GetExecutionStatus\x12 .model.GetExecutionStatusRequest\x1a!.model.GetExecutionStatusResponse\"\x00\x12J\n\x10GetExecutionInfo\x12\x1e.model.GetExecutionInfoRequest\x1a\x14.model.ExecutionInfo\"\x00\x12L\n\rStartTraining\x12\x1b.model.StartTrainingRequest\x1a\x1c.model.StartTrainingResponse\"\x00\x12P\n\x12GetTrainingSession\x12 .model.GetTrainingSessionRequest\x1a\x16.model.TrainingSession\"\x00\x12v\n\x1bGetTrainingSessionsByStatus\x12).model.GetTrainingSessionsByStatusRequest\x1a*.model.GetTrainingSessionsByStatusResponse\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'model_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_EXECUTIONSTATUS']._serialized_start=1104
-  _globals['_EXECUTIONSTATUS']._serialized_end=1267
-  _globals['_GETEXECUTIONINFOREQUEST']._serialized_start=84
-  _globals['_GETEXECUTIONINFOREQUEST']._serialized_end=131
-  _globals['_EXECUTIONINFO']._serialized_start=134
-  _globals['_EXECUTIONINFO']._serialized_end=522
-  _globals['_USERINFO']._serialized_start=524
-  _globals['_USERINFO']._serialized_end=561
-  _globals['_STOPEXECUTIONREQUEST']._serialized_start=563
-  _globals['_STOPEXECUTIONREQUEST']._serialized_end=607
-  _globals['_GETEXECUTIONSTATUSREQUEST']._serialized_start=609
-  _globals['_GETEXECUTIONSTATUSREQUEST']._serialized_end=658
-  _globals['_GETEXECUTIONSTATUSRESPONSE']._serialized_start=660
-  _globals['_GETEXECUTIONSTATUSRESPONSE']._serialized_end=728
-  _globals['_STARTEXECUTIONREQUEST']._serialized_start=731
-  _globals['_STARTEXECUTIONREQUEST']._serialized_end=861
-  _globals['_STARTEXECUTIONRESPONSE']._serialized_start=863
-  _globals['_STARTEXECUTIONRESPONSE']._serialized_end=909
-  _globals['_GETALLMODELSRESPONSE']._serialized_start=911
-  _globals['_GETALLMODELSRESPONSE']._serialized_end=972
-  _globals['_SHORTMODELINFO']._serialized_start=974
-  _globals['_SHORTMODELINFO']._serialized_end=1101
-  _globals['_MODELSERVICE']._serialized_start=1270
-  _globals['_MODELSERVICE']._serialized_end=1677
+  _globals['_TRAININGSESSIONSTATUS']._serialized_start=2358
+  _globals['_TRAININGSESSIONSTATUS']._serialized_end=2594
+  _globals['_CANDLEINTERVAL']._serialized_start=2597
+  _globals['_CANDLEINTERVAL']._serialized_end=2765
+  _globals['_EXECUTIONSTATUS']._serialized_start=2768
+  _globals['_EXECUTIONSTATUS']._serialized_end=2931
+  _globals['_GETTRAININGSESSIONSBYSTATUSREQUEST']._serialized_start=116
+  _globals['_GETTRAININGSESSIONSBYSTATUSREQUEST']._serialized_end=198
+  _globals['_GETTRAININGSESSIONSBYSTATUSRESPONSE']._serialized_start=200
+  _globals['_GETTRAININGSESSIONSBYSTATUSRESPONSE']._serialized_end=279
+  _globals['_MODELKIND']._serialized_start=281
+  _globals['_MODELKIND']._serialized_end=338
+  _globals['_TRAININGSESSION']._serialized_start=341
+  _globals['_TRAININGSESSION']._serialized_end=818
+  _globals['_GETTRAININGSESSIONREQUEST']._serialized_start=820
+  _globals['_GETTRAININGSESSIONREQUEST']._serialized_end=876
+  _globals['_STARTTRAININGREQUEST']._serialized_start=879
+  _globals['_STARTTRAININGREQUEST']._serialized_end=1199
+  _globals['_STARTTRAININGRESPONSE']._serialized_start=1201
+  _globals['_STARTTRAININGRESPONSE']._serialized_end=1253
+  _globals['_GETEXECUTIONINFOREQUEST']._serialized_start=1255
+  _globals['_GETEXECUTIONINFOREQUEST']._serialized_end=1302
+  _globals['_EXECUTIONINFO']._serialized_start=1305
+  _globals['_EXECUTIONINFO']._serialized_end=1693
+  _globals['_USERINFO']._serialized_start=1695
+  _globals['_USERINFO']._serialized_end=1732
+  _globals['_STOPEXECUTIONREQUEST']._serialized_start=1734
+  _globals['_STOPEXECUTIONREQUEST']._serialized_end=1778
+  _globals['_GETEXECUTIONSTATUSREQUEST']._serialized_start=1780
+  _globals['_GETEXECUTIONSTATUSREQUEST']._serialized_end=1829
+  _globals['_GETEXECUTIONSTATUSRESPONSE']._serialized_start=1831
+  _globals['_GETEXECUTIONSTATUSRESPONSE']._serialized_end=1899
+  _globals['_STARTEXECUTIONREQUEST']._serialized_start=1902
+  _globals['_STARTEXECUTIONREQUEST']._serialized_end=2032
+  _globals['_STARTEXECUTIONRESPONSE']._serialized_start=2034
+  _globals['_STARTEXECUTIONRESPONSE']._serialized_end=2080
+  _globals['_GETALLMODELSRESPONSE']._serialized_start=2082
+  _globals['_GETALLMODELSRESPONSE']._serialized_end=2143
+  _globals['_SHORTMODELINFO']._serialized_start=2145
+  _globals['_SHORTMODELINFO']._serialized_end=2272
+  _globals['_LSTMMODELKIND']._serialized_start=2274
+  _globals['_LSTMMODELKIND']._serialized_end=2355
+  _globals['_MODELSERVICE']._serialized_start=2934
+  _globals['_MODELSERVICE']._serialized_end=3621
 # @@protoc_insertion_point(module_scope)

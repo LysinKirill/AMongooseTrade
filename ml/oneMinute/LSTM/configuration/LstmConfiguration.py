@@ -1,11 +1,14 @@
 import json
 from dataclasses import dataclass
 
+
+#TODO: get rid off this class
 @dataclass(frozen=True)
 class LstmConfiguration:
     input_size: int
     hidden_layer_size: int
     num_layers: int
+    sequence_length: int
     output_size: int = 1
     dropout: float = 0.0
 
@@ -15,4 +18,3 @@ class LstmConfiguration:
             return None
         config_dict = json.loads(json_str)
         return cls(**config_dict)
-

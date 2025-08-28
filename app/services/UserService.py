@@ -113,7 +113,7 @@ class UserService(IUserService):
         first_account = accounts[0]
         operations_client_response = await self.operations_client.get_portfolio(first_account.id)
         if not operations_client_response:
-            raise IncompletePortfolioException("Client returned portfolio with some required fields missing.")
+            raise IncompletePortfolioException()
 
         return operations_client_response
 

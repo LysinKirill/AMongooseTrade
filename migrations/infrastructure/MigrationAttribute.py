@@ -1,6 +1,7 @@
 from .ForwardMigration import ForwardMigration
 from .InvalidMigrationException import InvalidMigrationException
 
+
 def migration(version: int, description: str = None):
     if description is None:
         description = f'Database migration of version {version}'

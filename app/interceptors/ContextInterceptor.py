@@ -1,8 +1,10 @@
 import grpc
 
+from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
+
 
 class ContextInterceptor(grpc.aio.ServerInterceptor):
-    def __init__(self, context_accessor):
+    def __init__(self, context_accessor: GrpcContextAccessor):
         self._context_accessor = context_accessor
 
     async def intercept_service(self, continuation, handler_call_details):

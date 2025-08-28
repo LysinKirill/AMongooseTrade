@@ -29,6 +29,10 @@ def exception_handler(func):
         except BusinessException as e:
             logger.warning(f"Business exception in {func.__name__}: {str(e)}")
             await context.abort(_business_error_code_to_grpc(e.code), f"{e}; Business error code: {e.code}")
+        #TODO: use different exceptions for user related ValueError's and internal value error
+        except ValueError as e:
+            logger.warning(f"Encountered invalid value: {str(e)}")
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"{str(e)}")
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.UNAVAILABLE:
                 error_message = "Unable to connect to T-invest client. Check your network connection and try again."
@@ -64,5 +68,9 @@ def _business_error_code_to_grpc(code: BusinessErrorCode):
         case BusinessErrorCode.InvestApiKeyNotSet:              return grpc.StatusCode.PERMISSION_DENIED
         case BusinessErrorCode.AccountAlreadyExists:            return grpc.StatusCode.ALREADY_EXISTS
         case BusinessErrorCode.AmbiguousInstrument:             return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.InvestAccountNotFound:           return grpc.StatusCode.NOT_FOUND
+        case BusinessErrorCode.IncompletePortfolio:             return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.ModelKindResolveFailed:          return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.TrainingSessionNotFound:         return grpc.StatusCode.NOT_FOUND
 
     return grpc.StatusCode.UNKNOWN

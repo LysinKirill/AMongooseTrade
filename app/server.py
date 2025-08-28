@@ -30,9 +30,11 @@ from app.services.ClaimValuesService import ClaimValuesService
 from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
 from app.workers.BacktestExecutionWorker import BacktestExecutionWorker
 from app.workers.ModelExecutionWorker import ModelExecutionWorker
+from app.workers.TrainingSessionWorker import TrainingSessionWorker
 from dataAccess.repositories.BacktestRepository import BacktestRepository
 from dataAccess.repositories.CandleRepository import CandleRepository
 from dataAccess.repositories.ExecutionRepository import ExecutionRepository
+from dataAccess.repositories.TrainingSessionRepository import TrainingSessionRepository
 from dataAccess.repositories.UserRepository import UserRepository
 from dataAccess.repositories.ModelRepository import ModelRepository
 from dataAccess.PgConnectionProvider import PgConnectionProvider
@@ -48,6 +50,7 @@ from ml.data.configuration.BackoffStrategy import BackoffStrategy
 from ml.data.configuration.RetryPolicyConfiguration import RetryPolicyConfiguration
 
 
+logging.getLogger('asyncio').setLevel(logging.CRITICAL)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -125,6 +128,11 @@ class Container(containers.DeclarativeContainer):
         connection_provider=pg_connection_provider
     )
 
+    training_session_repository = providers.Factory(
+        TrainingSessionRepository,
+        connection_provider=pg_connection_provider
+    )
+
     user_client = providers.Factory(
         UserClient,
         endpoint=t_api_endpoint,
@@ -174,7 +182,11 @@ class Container(containers.DeclarativeContainer):
     model_service = providers.Factory(
         ModelService,
         model_repository=model_repository,
+        training_session_repository=training_session_repository,
+        user_repository=user_repository,
+        claim_values_service=claim_values_service
     )
+
     candle_generator_factory = providers.Singleton(
         ApiCandleGenerator,
         marketdata_client=marketdata_client,
@@ -249,6 +261,13 @@ class Container(containers.DeclarativeContainer):
         interval_seconds=60
     )
 
+    training_session_worker = providers.Factory(
+        TrainingSessionWorker,
+        model_service=model_service,
+        interval_seconds=60,
+        max_simultaneous_sessions=3
+    )
+
 
 async def serve():
     jwt_secret = os.environ.get("JWT_SECRET")
@@ -281,22 +300,26 @@ async def serve():
     logger.info("Server is running...")
 
     execution_worker = container.model_execution_worker()
-    execution_worker_task = asyncio.create_task(execution_worker.start())
-
     backtest_worker = container.backtest_execution_worker()
-    backtest_worker_task = asyncio.create_task(backtest_worker.start())
+    training_session_worker = container.training_session_worker()
+
+    await execution_worker.start()
+    await backtest_worker.start()
+    await training_session_worker.start()
 
     try:
         while True:
             await asyncio.sleep(1)
     except (asyncio.CancelledError, KeyboardInterrupt):
         logger.info("Shutdown signal received. Gracefully stopping server...")
+
         await execution_worker.stop()
-        await execution_worker_task
         await backtest_worker.stop()
-        await backtest_worker_task
+        await training_session_worker.stop()
+
         await server.stop(GRACE_PERIOD_IN_SECOND)
 
+        logger.info("Server shutdown complete")
 
 def register_grpc_services(container: Container, server: grpc.Server):
     user_grpc_service = container.user_grpc_service()

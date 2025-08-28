@@ -12,6 +12,10 @@ class IUserRepository(ABC):
         pass
 
     @abstractmethod
+    async def get_user_by_id(self, user_id: int) -> UserInfo | None:
+        pass
+
+    @abstractmethod
     async def add_user(
             self,
             email: str,

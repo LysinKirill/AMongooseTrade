@@ -1,16 +1,16 @@
 import io
 import json
-from dataclasses import is_dataclass, fields
-from datetime import datetime
-
 import torch
 import copy
+from dataclasses import is_dataclass, fields
+from datetime import datetime
 from pydapper.commands import CommandsAsync
 from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
 from dataAccess.models.model.GetAllModelsInfo import GetAllModelsInfo
 from dataAccess.models.model.GetModelResponse import GetModelResponse
 from typing import Any, Type
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 from ml.configuration.FullModelInfo import FullModelInfo
 from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
@@ -29,9 +29,9 @@ class ModelRepository(IModelRepository):
             self,
             instrument_id: str,
             name: str,
-            model_type: str,
+            model_type: ModelType,
             model: torch.nn.Module,
-            configuration: Any | None = None
+            configuration: Any | None = None #TODO: use proper typing: ModelKind?
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -189,18 +189,16 @@ class ModelRepository(IModelRepository):
             return GetAllModelsInfo(models=models)
 
     @staticmethod
-    def _get_model_class_by_type(model_type: str) -> Type[torch.nn.Module]:
-        model_type = model_type.lower()
+    def _get_model_class_by_type(model_type: ModelType) -> Type[torch.nn.Module]:
         match model_type:
-            case 'lstm': return StockPriceLstm
+            case ModelType.LSTM: return StockPriceLstm
 
         raise ValueError(f'Model type {model_type} not recognized')
 
     @staticmethod
-    def _get_configuration_class_by_type(model_type: str) -> Type:
-        model_type = model_type.lower()
+    def _get_configuration_class_by_type(model_type: ModelType) -> Type:
         match model_type:
-            case 'lstm': return LstmConfiguration
+            case ModelType.LSTM: return LstmConfiguration
 
         raise ValueError(f'Model type {model_type} not recognized')
 
