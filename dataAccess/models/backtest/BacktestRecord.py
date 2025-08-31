@@ -49,6 +49,7 @@ class BacktestRecord:
             created_at: datetime,
             buy_threshold: float | None,
             sell_threshold: float | None,
+            password_hash: str,
     ):
         return cls(
             id=id,
@@ -57,6 +58,7 @@ class BacktestRecord:
                 email=email,
                 invest_api_key=invest_api_key,
                 invest_account_id=invest_account_id,
+                hashed_password=password_hash,
             ),
             model_info=ShortModelInfo(
                 id=model_id,

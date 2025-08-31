@@ -30,6 +30,7 @@ class BacktestRepository(IBacktestRepository):
         u.email,
         u.invest_api_key,
         u.invest_account_id,
+        u.password_hash,
         m.id as model_id,
         m.instrument_id,
         m."name" as model_name,
