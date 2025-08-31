@@ -14,7 +14,9 @@ class IBacktestRepository(ABC):
         model_id: int,
         allocated_amount: float,
         from_: datetime,
-        to: datetime
+        to: datetime,
+        buy_threshold: float | None = None,
+        sell_threshold: float | None = None
     ) -> int:
         pass
 

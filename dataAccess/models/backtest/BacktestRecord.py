@@ -21,6 +21,8 @@ class BacktestRecord:
     initial_balance: float
     final_balance: float | None
     created_at: datetime
+    buy_threshold: float | None
+    sell_threshold: float | None
 
     @classmethod
     def from_query_row(
@@ -45,6 +47,8 @@ class BacktestRecord:
             initial_balance: float,
             final_balance: float | None,
             created_at: datetime,
+            buy_threshold: float | None,
+            sell_threshold: float | None,
     ):
         return cls(
             id=id,
@@ -70,5 +74,7 @@ class BacktestRecord:
             trades_count=trades_count,
             initial_balance=float(initial_balance) if initial_balance else None,
             final_balance=float(final_balance) if final_balance else None,
-            created_at=created_at
+            created_at=created_at,
+            buy_threshold=buy_threshold,
+            sell_threshold=sell_threshold
         )

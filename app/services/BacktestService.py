@@ -77,6 +77,8 @@ class BacktestService(IBacktestService):
             allocated_amount=request.initial_balance,
             from_=request.from_,
             to=request.to,
+            buy_threshold=request.buy_threshold,
+            sell_threshold=request.sell_threshold,
         )
 
         return EnqueueBacktestResponseModel(backtest_id=backtest_id)
@@ -113,8 +115,8 @@ class BacktestService(IBacktestService):
 
 
         invest_api_key = user_info.invest_api_key
-        sell_signal = ModelExecutionService.DEFAULT_SELL_SIGNAL
-        buy_signal = ModelExecutionService.DEFAULT_BUY_SIGNAL
+        sell_signal = backtest.sell_threshold if backtest.sell_threshold is not None else ModelExecutionService.DEFAULT_SELL_SIGNAL
+        buy_signal = backtest.buy_threshold if backtest.buy_threshold is not None else ModelExecutionService.DEFAULT_BUY_SIGNAL
         initial_balance = backtest.initial_balance
 
         client_response_instruments = await self.instruments_client.get_instruments(instrument_ids=[model.instrument_id])
@@ -252,6 +254,8 @@ class BacktestService(IBacktestService):
             initial_balance=db_backtest.initial_balance,
             final_balance=db_backtest.final_balance,
             created_at=db_backtest.created_at,
+            buy_threshold=db_backtest.buy_threshold,
+            sell_threshold=db_backtest.sell_threshold,
         )
 
     @staticmethod

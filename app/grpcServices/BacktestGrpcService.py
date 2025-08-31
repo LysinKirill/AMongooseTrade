@@ -24,7 +24,7 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
     @exception_handler
     @request_response_logging()
     @jwt_authorization
-    async def StartBacktest(self, request, context):
+    async def StartBacktest(self, request: backtest_pb2.StartBacktestRequest, context):
         user_email = await self.claim_values_service.get_email()
         enqueue_result = await self.backtest_service.enqueue_backtest(
             EnqueueBacktestRequestModel(
@@ -32,7 +32,9 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
                 model_id=request.model_id,
                 from_=request.from_.ToDatetime(),
                 to=request.to.ToDatetime(),
-                initial_balance=request.initial_balance
+                initial_balance=request.initial_balance,
+                buy_threshold=request.buy_threshold,
+                sell_threshold=request.sell_threshold,
             )
         )
 
@@ -105,6 +107,8 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
             final_balance=domain_backtest.final_balance,
             created_at=domain_backtest.created_at,
             model_info=BacktestGrpcService._get_grpc_model_info(domain_backtest.model_info),
+            sell_threshold=domain_backtest.sell_threshold,
+            buy_threshold=domain_backtest.buy_threshold,
         )
 
     @staticmethod
