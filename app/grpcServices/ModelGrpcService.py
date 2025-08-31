@@ -1,4 +1,4 @@
-from google.protobuf import empty_pb2
+from google.protobuf import empty_pb2, wrappers_pb2
 from app.debug.ExceptionHandler import exception_handler
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
 from app.domain.exceptions.validation.ValidationException import ValidationException
@@ -168,7 +168,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             train_period_start = domain_session.train_period_start,
             train_period_end = domain_session.train_period_end,
             model_name = domain_session.model_name,
-            created_model_id = domain_session.trained_model_id,
+            created_model_id = wrappers_pb2.Int64Value(value=domain_session.trained_model_id),
             model_kind = ModelGrpcService._get_grpc_model_kind(domain_session.model_kind),
             batch_size = domain_session.batch_size,
             learning_rate = domain_session.learning_rate,
