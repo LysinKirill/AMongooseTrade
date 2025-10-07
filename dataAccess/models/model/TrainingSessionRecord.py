@@ -1,11 +1,12 @@
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
+
 from dataAccess.models.model.CandleInterval import CandleInterval
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
-from dataAccess.models.model.config.ConfigRecord import ConfigRecord
-from dataAccess.models.model.config.LstmConfigRecord import LstmConfigRecord
+from dataAccess.models.model.config.pre_train.PreTrainConfigRecord import PreTrainConfigRecord
+from dataAccess.models.model.config.pre_train.LstmPreTrainConfigRecord import LstmPreTrainConfigRecord
 
 
 @dataclass(frozen=True)
@@ -19,9 +20,8 @@ class TrainingSessionRecord:
     train_period_end: datetime
     model_name: str
     model_type: ModelType
-    config: ConfigRecord | None
+    config: PreTrainConfigRecord | None
     trained_model_id: int | None
-    candle_interval: CandleInterval
     created_at: datetime
     started_by_user_id: int
     batch_size: int
@@ -42,13 +42,14 @@ class TrainingSessionRecord:
             model_type: str,
             config: dict[str, Any],
             trained_model_id: int | None,
-            candle_interval: CandleInterval,
             created_at: datetime,
             started_by_user_id: int,
             batch_size: int,
             learning_rate: float,
-            epochs: int
+            epochs: int,
+            candle_interval: CandleInterval
     ):
+        config['candle_interval'] = candle_interval
         config_cls = TrainingSessionRecord._get_config_class(ModelType(model_type))
         model_config = config_cls.from_query_row(config)
 
@@ -64,7 +65,6 @@ class TrainingSessionRecord:
             model_type=ModelType(model_type),
             config=model_config,
             trained_model_id=trained_model_id,
-            candle_interval=candle_interval,
             created_at=created_at,
             started_by_user_id=started_by_user_id,
             batch_size=batch_size,
@@ -73,8 +73,8 @@ class TrainingSessionRecord:
         )
 
     @staticmethod
-    def _get_config_class(model_type: ModelType) -> type[ConfigRecord]:
+    def _get_config_class(model_type: ModelType) -> type[PreTrainConfigRecord]:
         match model_type:
-            case ModelType.LSTM: return LstmConfigRecord
+            case ModelType.LSTM: return LstmPreTrainConfigRecord
 
         raise ValueError(f"Unknown model type ({model_type}) encountered while parsing DB record")

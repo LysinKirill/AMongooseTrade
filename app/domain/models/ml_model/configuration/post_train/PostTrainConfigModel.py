@@ -1,0 +1,3 @@
+from .LstmPostTrainConfigModel import LstmPostTrainConfigModel
+
+type PostTrainConfigModel = LstmPostTrainConfigModel

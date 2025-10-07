@@ -136,7 +136,7 @@ class ModelExecutionService(IModelExecutionService):
             await self._complete_execution(execution_id)
             return False
 
-        model_response = await self.model_repository.get_model(execution.model_info.id, None)
+        model_response = await self.model_repository.get_model(execution.model_info.id)
         if not model_response:
             logger.error(f"Model {execution.model_info.id} not found")
             await self._mark_execution_failed(execution_id)

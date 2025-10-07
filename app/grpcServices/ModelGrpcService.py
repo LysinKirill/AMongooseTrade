@@ -9,8 +9,8 @@ from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
 from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
-from app.domain.models.ml_model.model_kind import ModelKindModel
-from app.domain.models.ml_model.model_kind.LstmModelKindModel import LstmModelKindModel
+from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
+from app.domain.models.ml_model.configuration.pre_train.LstmModelKindModel import LstmModelKindModel
 from app.domain.models.ml_model.requests.StartTrainingRequestModel import StartTrainingRequestModel
 from app.domain.models.user.UserInfoModel import UserInfoModel
 from app.domain.services.IClaimValuesService import IClaimValuesService
@@ -88,7 +88,6 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
     async def StartTraining(self, request: model_pb2.StartTrainingRequest, context) -> model_pb2.StartTrainingResponse:
         start_model_training_request = StartTrainingRequestModel(
             instrument_id=request.instrument_id,
-            candle_interval=ModelGrpcService._get_domain_candle_interval(request.candle_interval),
             train_period_start=request.train_period_start.ToDatetime(),
             train_period_end=request.train_period_end.ToDatetime(),
             model_name=request.model_name,
@@ -189,6 +188,7 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
                 message.lstm.CopyFrom(lstm_kind)
             case _:
                 raise ValueError(f"Unable to map {model_kind} to proto ModelKind")
+        message.candle_interval = ModelGrpcService._get_grpc_candle_interval(model_kind.candle_interval)
         return message
 
     @staticmethod
@@ -216,7 +216,8 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
                 return LstmModelKindModel(
                     hidden_size=lstm.hidden_size,
                     num_layers=lstm.num_layers,
-                    sequence_length=lstm.sequence_length
+                    sequence_length=lstm.sequence_length,
+                    candle_interval=ModelGrpcService._get_domain_candle_interval(model_kind.candle_interval)
                 )
             case _: raise ValueError(f"Model kind {model_kind.WhichOneof('kind')} is not supported")
 
@@ -227,6 +228,15 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             case model_pb2.CandleInterval.CandleInterval_FiveMinutes:   return CandleIntervalModel.FIVE_MINUTES
             case model_pb2.CandleInterval.CandleInterval_ThirtyMinutes: return CandleIntervalModel.THIRTY_MINUTES
             case model_pb2.CandleInterval.CandleInterval_OneHour:       return CandleIntervalModel.ONE_HOUR
+            case _: raise ValueError(f"CandleInterval {interval} is not supported")
+
+    @staticmethod
+    def _get_grpc_candle_interval(interval: CandleIntervalModel) -> model_pb2.CandleInterval:
+        match interval:
+            case CandleIntervalModel.ONE_MINUTE: return model_pb2.CandleInterval.CandleInterval_OneMinute
+            case CandleIntervalModel.FIVE_MINUTES: return model_pb2.CandleInterval.CandleInterval_FiveMinutes
+            case CandleIntervalModel.THIRTY_MINUTES: return model_pb2.CandleInterval.CandleInterval_ThirtyMinutes
+            case CandleIntervalModel.ONE_HOUR: return model_pb2.CandleInterval.CandleInterval_OneHour
             case _: raise ValueError(f"CandleInterval {interval} is not supported")
 
     @staticmethod

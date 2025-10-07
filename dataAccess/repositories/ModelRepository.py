@@ -1,21 +1,24 @@
+import copy
 import io
 import json
-import torch
-import copy
 from dataclasses import is_dataclass, fields
 from datetime import datetime
+from typing import Type
+from typing import TypeVar
+
+import torch
 from pydapper.commands import CommandsAsync
+
+from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
 from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
 from dataAccess.models.model.GetAllModelsInfo import GetAllModelsInfo
 from dataAccess.models.model.GetModelResponse import GetModelResponse
-from typing import Any, Type
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
-from ml.configuration.FullModelInfo import FullModelInfo
-from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
-from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
-from typing import TypeVar
+from dataAccess.models.model.config.post_train import PostTrainConfigRecord
+from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
+from ml.module.StockPriceLstm import StockPriceLstm
 
 T = TypeVar('T')
 
@@ -31,7 +34,7 @@ class ModelRepository(IModelRepository):
             name: str,
             model_type: ModelType,
             model: torch.nn.Module,
-            configuration: Any | None = None #TODO: use proper typing: ModelKind?
+            configuration: ModelKindModel
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -103,8 +106,7 @@ class ModelRepository(IModelRepository):
 
     async def get_model(
             self,
-            model_id: int,
-            model_for_init: torch.nn.Module | None = None
+            model_id: int
     ) -> GetModelResponse | None:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -129,16 +131,13 @@ class ModelRepository(IModelRepository):
             if not record:
                 return None
 
-            if model_for_init is None:
-                config_class = ModelRepository._get_configuration_class_by_type(record['model_type'])
-                full_model_info = ModelRepository._load_dataclass(
-                    FullModelInfo,
-                    json.loads(record['config']),
-                    model_configuration=config_class)
-                model_cls = ModelRepository._get_model_class_by_type(record['model_type'])
-                model_for_init = model_cls(full_model_info).to(self.device)
-
-
+            config_class = ModelRepository._get_post_train_config_class_by_type(record['model_type'])
+            model_config = ModelRepository._load_dataclass(
+                config_class,
+                json.loads(record['config'])
+            )
+            model_cls = ModelRepository._get_model_class_by_type(record['model_type'])
+            model_for_init = model_cls(model_config).to(self.device)
 
             model_copy = copy.deepcopy(model_for_init)
 
@@ -146,15 +145,13 @@ class ModelRepository(IModelRepository):
             state_dict = torch.load(buffer, map_location=torch.device('cpu'))
             model_copy.load_state_dict(state_dict)
 
-            config = json.loads(record['config']) if 'config' in record.keys() else None
-
             return GetModelResponse(
                 id=record['id'],
                 instrument_id=record['instrument_id'],
                 name=record['name'],
                 model_type=record['model_type'],
                 model=model_copy,
-                config=config,
+                config=model_config,
                 created_at=record['created_at']
             )
 
@@ -196,14 +193,14 @@ class ModelRepository(IModelRepository):
         raise ValueError(f'Model type {model_type} not recognized')
 
     @staticmethod
-    def _get_configuration_class_by_type(model_type: ModelType) -> Type:
+    def _get_post_train_config_class_by_type(model_type: ModelType) -> PostTrainConfigRecord:
         match model_type:
-            case ModelType.LSTM: return LstmConfiguration
+            case ModelType.LSTM: return LstmPostTrainConfigRecord
 
         raise ValueError(f'Model type {model_type} not recognized')
 
     @staticmethod
-    def _load_dataclass(cls: Type[T], data: dict, **field_types) -> T:
+    def _load_dataclass(cls: Type[T], data: dict, **field_types) -> T: #TODO: get rid off field_types
         if not is_dataclass(cls):
             raise ValueError(f"{cls.__name__} is not a dataclass")
 

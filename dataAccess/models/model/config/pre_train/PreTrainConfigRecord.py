@@ -1,0 +1,3 @@
+from dataAccess.models.model.config.pre_train.LstmPreTrainConfigRecord import LstmPreTrainConfigRecord
+
+type PreTrainConfigRecord = LstmPreTrainConfigRecord

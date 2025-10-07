@@ -120,6 +120,7 @@ class TradingDataService(ITradingDataService):
             case TimeFrameModel.FiveMinutes: return TimeFrame.FIVE_MINUTES
             case TimeFrameModel.ThirtyMinutes: return TimeFrame.THIRTY_MINUTES
             case TimeFrameModel.OneHour: return TimeFrame.ONE_HOUR
+            case TimeFrameModel.OneDay: return TimeFrame.ONE_DAY
         raise ValueError(f"Unknown domain timeframe: {timeframe}")
 
     @staticmethod

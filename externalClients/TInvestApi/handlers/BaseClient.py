@@ -18,7 +18,9 @@ class BaseClient:
         self.claim_values_service = claim_values_service
         self.user_repository = user_repository
 
-    async def get_metadata(self):
+    async def get_metadata(self, api_key: str | None = None):
+        if api_key is not None:
+            return [('authorization', f'Bearer {api_key}')]
         user_email = await self.claim_values_service.get_email()
         user = await self.user_repository.get_user_by_email(user_email)
         if user is None:

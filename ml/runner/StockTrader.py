@@ -6,6 +6,7 @@ from datetime import datetime
 import numpy as np
 import torch
 from app.domain.models.invest.CandleModel import CandleModel
+from app.domain.models.invest.TimeFrameModel import TimeFrameModel
 from ml.data.interface.IBroker import IBroker
 from ml.data.interface.ICandleGenerator import ICandleGenerator
 from ml.data.interface.ITradingWindowManager import ITradingWindowManager
@@ -18,11 +19,12 @@ class StockTrader:
     def __init__(
             self,
             model: torch.nn.Module,
-            scaler: Normalizer,
+            scaler: Normalizer, #TODO: bad dependency. Should be generalized data preprocessing abstraction
             trading_configuration: TradingConfiguration,
             candle_source: ICandleGenerator,
             broker: IBroker,
             trading_window_manager: ITradingWindowManager,
+            candle_interval: TimeFrameModel,
             invest_api_key: str,
             account_id: str,
             instrument_id: str,
@@ -37,6 +39,7 @@ class StockTrader:
         self.trading_window_manager = trading_window_manager
         self.broker = broker
         self.candle_source = candle_source
+        self.candle_interval = candle_interval
 
         self.invest_api_key = invest_api_key
         self.account_id = account_id
@@ -190,8 +193,13 @@ class StockTrader:
         """Start the continuous trading loop"""
         self.logger.info("Starting trading bot...")
         self.iterations = 0
+
         logging_interval = 60 * 6
-        async for candle in self.candle_source.generate_candles(self.instrument_id, preload_candles_count=self.lookback):
+        async for candle in self.candle_source.generate_candles( #TODO: figure out why this triggers warning
+                instrument_id=self.instrument_id,
+                candle_interval=self.candle_interval,
+                preload_candles_count=self.lookback
+        ):
             try:
                 self.iterations += 1
                 if candle is None:

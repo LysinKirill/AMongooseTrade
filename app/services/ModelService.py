@@ -2,7 +2,6 @@ import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Any
 from app.domain.exceptions.model.ModelKindResolveFailedException import ModelKindResolveFailedException
 from app.domain.exceptions.model.TrainingSessionNotFoundException import TrainingSessionNotFoundException
 from app.domain.exceptions.user.UserNotFoundException import UserNotFoundException
@@ -10,10 +9,11 @@ from app.domain.exceptions.validation.ValidationErrorCode import ValidationError
 from app.domain.exceptions.validation.ValidationException import ValidationException
 from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
+from app.domain.models.ml_model.TrainingResultModel import TrainingResultModel
 from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
-from app.domain.models.ml_model.model_kind import ModelKindModel
-from app.domain.models.ml_model.model_kind.LstmModelKindModel import LstmModelKindModel
+from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
+from app.domain.models.ml_model.configuration.pre_train.LstmModelKindModel import LstmModelKindModel
 from app.domain.models.ml_model.requests.StartTrainingRequestModel import StartTrainingRequestModel
 from app.domain.models.ml_model.responses.GetAllModelsInfoResponseModel import GetAllModelsInfoResponseModel
 from app.domain.models.ml_model.responses.GetModelResponseModel import GetModelResponseModel
@@ -29,11 +29,8 @@ from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
-from dataAccess.models.model.config import ConfigRecord
-from dataAccess.models.model.config.LstmConfigRecord import LstmConfigRecord
-from ml.configuration.FullModelInfo import FullModelInfo
-from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
-from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
+from dataAccess.models.model.config.pre_train import PreTrainConfigRecord
+from dataAccess.models.model.config.pre_train.LstmPreTrainConfigRecord import LstmPreTrainConfigRecord
 from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
 from ml.training.TrainingPipeline import TrainingPipeline
 from ml.oneMinute.LSTM.training.train import train_model as train_model_func #TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
@@ -56,7 +53,7 @@ class ModelService(IModelService):
         self.executor = ThreadPoolExecutor(max_workers=max_concurrent_training_sessions)
 
     async def get_model(self, model_id: int) -> GetModelResponseModel:
-        model = await self.model_repository.get_model(model_id)
+        model = await self.model_repository.get_short_model_info(model_id)
         return GetModelResponseModel(
             id=model.id,
             instrument_id=model.instrument_id,
@@ -84,10 +81,10 @@ class ModelService(IModelService):
             instrument_id=request.instrument_id,
             model_name=request.model_name,
             model_type=ModelService._get_model_type_from_model_kind(request.model_kind),
-            configuration=ModelService._get_config_from_model_kind(request.model_kind),
+            configuration=request.model_kind,
             train_period_start=request.train_period_start,
             train_period_end=request.train_period_end,
-            candle_interval=request.candle_interval,
+            candle_interval=request.model_kind.candle_interval,
             started_by_user_id=user.id,
             batch_size=request.batch_size,
             learning_rate=request.learning_rate,
@@ -136,7 +133,7 @@ class ModelService(IModelService):
         if session is None:
             raise TrainingSessionNotFoundException(training_session_id, "PostgreSQL training_sessions table")
 
-        model_configuration = ModelService._get_model_kind_from_config(session.config)
+        model_kind = ModelService._get_model_kind_from_pretrain_config(session.config)
         training_configuration = ModelService._get_training_configuration(ModelService._get_domain_training_session(session))
 
         #TODO: we can optimise this method by performing only a single call to db and returning full user info with training session info
@@ -144,23 +141,12 @@ class ModelService(IModelService):
         if user is None:
             raise UserNotFoundException("PostgreSQL user not found", user_id=session.started_by_user_id)
 
-        model_info = FullModelInfo(
-            id=0,  #TODO: most likely unused: figure out usages and delete
-            instrument_id=session.instrument_id,
-            name=session.model_name,
-            model_type=session.model_type.value,
-            created_at=None,        #TODO: get rid off
-            model_configuration=model_configuration,
-            normalizer_mins=None,   #TODO: no trained parameters exist at this point, which means FullModelInfo is shared across different incompatible usages
-            normalizer_maxs=None,
-        )
-
         pipeline = TrainingPipeline(
             training_configuration=training_configuration,
-            model_info=model_info,
-            model_cls=StockPriceLstm,   #TODO: should be deduced from ModelKind
+            model_kind=model_kind,
             training_func=train_model_func,
             invest_api_key=user.invest_api_key,
+            model_name=session.model_name,
         )
 
         thread_future = self.executor.submit(
@@ -171,7 +157,7 @@ class ModelService(IModelService):
 
         return asyncio.wrap_future(thread_future)
 
-    def _run_pipeline_in_thread(self, pipeline: TrainingPipeline, session_id: TrainingSessionId):
+    def _run_pipeline_in_thread(self, pipeline: TrainingPipeline, session_id: TrainingSessionId) -> TrainingResultModel:
         """
         Run the training pipeline in a separate thread.
         """
@@ -243,9 +229,8 @@ class ModelService(IModelService):
             train_period_start=db_session.train_period_start,
             train_period_end=db_session.train_period_end,
             model_name=db_session.model_name,
-            model_kind=ModelService._get_model_kind_from_config(db_session.config),
+            model_kind=ModelService._get_model_kind_from_pretrain_config(db_session.config),
             trained_model_id=db_session.trained_model_id,
-            candle_interval=ModelService._get_domain_candle_interval(db_session.candle_interval),
             started_by_user_id=db_session.started_by_user_id,
             epochs=db_session.epochs,
             learning_rate=db_session.learning_rate,
@@ -253,14 +238,15 @@ class ModelService(IModelService):
         )
 
     @staticmethod
-    def _get_model_kind_from_config(config: ConfigRecord) -> ModelKindModel:
+    def _get_model_kind_from_pretrain_config(config: PreTrainConfigRecord) -> ModelKindModel:
         match config:
-            case LstmConfigRecord():
-                config: LstmConfigRecord
+            case LstmPreTrainConfigRecord():
+                config: LstmPreTrainConfigRecord
                 return LstmModelKindModel(
-                    hidden_size=config.hidden_layer_size,
+                    hidden_size=config.hidden_size,
                     num_layers=config.num_layers,
-                    sequence_length=config.sequence_length
+                    sequence_length=config.sequence_length,
+                    candle_interval=ModelService._get_domain_candle_interval(config.candle_interval),
                 )
             case _: raise ModelKindResolveFailedException(
                 resolve_failure_reason=f"Unable to resolve model kind for config: {config}"
@@ -270,21 +256,6 @@ class ModelService(IModelService):
     def _get_model_type_from_model_kind(model_kind: ModelKindModel) -> ModelType:
         match model_kind:
             case LstmModelKindModel(): return ModelType.LSTM
-            case _: raise ValueError(f"Unknown model kind: {model_kind.__name__}")
-
-    @staticmethod
-    def _get_config_from_model_kind(model_kind: ModelKindModel) -> Any | None:
-        match model_kind:
-            case LstmModelKindModel():
-                model_kind: LstmModelKindModel
-                return LstmConfiguration(
-                    input_size=1,
-                    hidden_layer_size=model_kind.hidden_size,
-                    num_layers=model_kind.num_layers,
-                    sequence_length=model_kind.sequence_length,
-                    output_size=1,
-                    dropout=0.0
-                )
             case _: raise ValueError(f"Unknown model kind: {model_kind.__name__}")
 
     @staticmethod

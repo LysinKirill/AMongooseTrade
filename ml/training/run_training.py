@@ -7,7 +7,7 @@ from typing import Type, List
 from dotenv import load_dotenv
 from app.configuration.Settings import Settings
 from ml.configuration.FullModelInfo import FullModelInfo
-from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
+from ml.module.StockPriceLstm import StockPriceLstm
 from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
 from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
 from ml.oneMinute.LSTM.training.train import train_model

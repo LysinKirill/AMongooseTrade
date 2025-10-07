@@ -121,6 +121,7 @@ class MarketDataClient(BaseClient):
         TimeFrameModel.FiveMinutes: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_5_MIN,
         TimeFrameModel.ThirtyMinutes: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_30_MIN,
         TimeFrameModel.OneHour: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_HOUR,
+        TimeFrameModel.OneDay: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_DAY,
         TimeFrameModel.Unknown: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_UNSPECIFIED,
     }
     @staticmethod
