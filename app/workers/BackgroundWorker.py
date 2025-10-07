@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import traceback
 from abc import ABC, abstractmethod
 from typing import Optional
 
@@ -36,7 +37,8 @@ class BackgroundWorker(ABC):
                 logger.info(f"{self.__class__.__name__} was cancelled")
                 break
             except Exception as e:
-                logger.error(f"Error in worker iteration: {str(e)}")
+                logger.error(f"Error in worker iteration: {str(e)}"
+                             f" {traceback.format_exc()}")
 
             try:
                 await asyncio.wait_for(

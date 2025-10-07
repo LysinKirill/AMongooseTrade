@@ -6,20 +6,20 @@ import torch
 import asyncio
 import traceback
 from app.domain.models.invest.CandleModel import CandleModel
+from app.domain.models.ml_model.configuration.post_train import PostTrainConfigModel
 from ml.data.interface.IBroker import IBroker
 from ml.data.interface.ICandleGenerator import ICandleGenerator
 from ml.data.interface.ITradingWindowManager import ITradingWindowManager
 from ml.data.model.OperationType import OperationType
 from ml.dataAugmentation.Normalizer import Normalizer
-from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
-from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
+from ml.module.StockPriceLstm import StockPriceLstm
 from ml.runner.configuration.TradingConfiguration import TradingConfiguration
 
 
 class PerfectStockTrader:
     def __init__(
             self,
-            model_configuration: LstmConfiguration,  # TODO: replace with supertype for model configuration
+            model_configuration: PostTrainConfigModel,
             trading_configuration: TradingConfiguration,
             candle_source: ICandleGenerator,
             broker: IBroker,

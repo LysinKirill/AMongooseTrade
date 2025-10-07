@@ -26,8 +26,9 @@ message GetTrainingSessionsByStatusResponse {
 }
 
 message ModelKind {
+  CandleInterval candle_interval = 1;
   oneof kind {
-    LstmModelKind lstm = 1;
+    LstmModelKind lstm = 2;
   }
 }
 
@@ -62,14 +63,13 @@ message GetTrainingSessionRequest {
 
 message StartTrainingRequest {
   string instrument_id = 1;
-  CandleInterval candle_interval = 2;
-  google.protobuf.Timestamp train_period_start = 3;
-  google.protobuf.Timestamp train_period_end = 4;
-  string model_name = 5;
-  ModelKind model_kind = 6;
-  int32 batch_size = 7;
-  int32 epochs = 8;
-  float learning_rate = 9;
+  google.protobuf.Timestamp train_period_start = 2;
+  google.protobuf.Timestamp train_period_end = 3;
+  string model_name = 4;
+  ModelKind model_kind = 5;
+  int32 batch_size = 6;
+  int32 epochs = 7;
+  float learning_rate = 8;
 }
 
 enum CandleInterval {

@@ -25,7 +25,6 @@ class UserGrpcService(user_pb2_grpc.UserServiceServicer):
         self.claim_values_service = claim_values_service
 
     @exception_handler
-    @request_response_logging()
     async def Login(self, request, context):
         request_model = LoginRequestModel(
             email=request.email,
@@ -35,7 +34,6 @@ class UserGrpcService(user_pb2_grpc.UserServiceServicer):
         return user_pb2.LoginResponse(access_token=response.access_token)
 
     @exception_handler
-    @request_response_logging()
     async def Register(self, request, context):
         request_model = RegisterAccountRequestModel(
             email=request.email,
@@ -57,7 +55,6 @@ class UserGrpcService(user_pb2_grpc.UserServiceServicer):
         [user_pb2.AccountInfo(id=account.id, name=account.name) for account in response.accounts])
 
     @exception_handler
-    @request_response_logging()
     @jwt_authorization
     async def AddInvestApiKey(self, request, context):
         email = await self.claim_values_service.get_email()

@@ -1,8 +1,10 @@
 import json
-from datetime import datetime
-from typing import Any
-from pydapper.commands import CommandsAsync
 from dataclasses import asdict
+from datetime import datetime
+
+from pydapper.commands import CommandsAsync
+
+from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
 from dataAccess.interfaces.ITrainingSessionRepository import ITrainingSessionRepository, TrainingSessionId
 from dataAccess.models.model.CandleInterval import CandleInterval
@@ -39,7 +41,7 @@ class TrainingSessionRepository(ITrainingSessionRepository):
             instrument_id: str,
             model_name: str,
             model_type: ModelType,
-            configuration: Any | None, #TODO: add proper typing
+            configuration: ModelKindModel,
             train_period_start: datetime,
             train_period_end: datetime,
             candle_interval: CandleInterval,

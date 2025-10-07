@@ -1,8 +1,10 @@
-from datetime import datetime
-from torch.nn import Module
 from dataclasses import dataclass
-from typing import Any
+from datetime import datetime
+
+from torch.nn import Module
+
 from dataAccess.models.model.ModelType import ModelType
+from dataAccess.models.model.config.post_train import PostTrainConfigRecord
 
 
 @dataclass(frozen=True)
@@ -12,5 +14,5 @@ class GetModelResponse:
     name: str
     model_type: ModelType
     model: Module
-    config: Any | None
+    config: PostTrainConfigRecord
     created_at: datetime

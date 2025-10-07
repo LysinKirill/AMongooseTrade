@@ -1,0 +1,3 @@
+from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
+
+type PostTrainConfigRecord = LstmPostTrainConfigRecord

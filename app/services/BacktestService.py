@@ -1,5 +1,6 @@
-import numpy as np
 from datetime import time, timezone, datetime
+
+import numpy as np
 
 from app.domain.exceptions.backtest.AmbiguousInstrumentException import AmbiguousInstrumentException
 from app.domain.exceptions.backtest.BacktestAlreadyQueuedException import BacktestAlreadyQueuedException
@@ -13,6 +14,8 @@ from app.domain.models.backtest.BacktestStatusModel import BacktestStatusModel
 from app.domain.models.backtest.requests.EnqueueBacktestRequestModel import EnqueueBacktestRequestModel
 from app.domain.models.backtest.responses.EnqueueBacktestResponseModel import EnqueueBacktestResponseModel
 from app.domain.models.backtest.responses.GetBacktestForUserResponseModel import GetBacktestForUserResponseModel
+from app.domain.models.invest.TimeFrameModel import TimeFrameModel
+from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
 from app.domain.services.IBacktestService import IBacktestService
 from app.domain.services.IClaimValuesService import IClaimValuesService
 from app.mappers.domain_dal.CommonMapper import CommonMapper
@@ -22,6 +25,9 @@ from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.IUserRepository import IUserRepository
 from dataAccess.models.backtest.BacktestRecord import BacktestRecord
 from dataAccess.models.backtest.BacktestStatus import BacktestStatus
+from dataAccess.models.model.CandleInterval import CandleInterval
+from dataAccess.models.model.ModelType import ModelType
+from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
 from externalClients.TInvestApi.handlers.InstrumentsClient import InstrumentsClient
 from ml.data.HistoryCandleGenerator import HistoryCandleGenerator
 from ml.data.PresetTradingWindowManager import PresetTradingWindowManager
@@ -77,6 +83,8 @@ class BacktestService(IBacktestService):
             allocated_amount=request.initial_balance,
             from_=request.from_,
             to=request.to,
+            buy_threshold=request.buy_threshold,
+            sell_threshold=request.sell_threshold,
         )
 
         return EnqueueBacktestResponseModel(backtest_id=backtest_id)
@@ -113,11 +121,14 @@ class BacktestService(IBacktestService):
 
 
         invest_api_key = user_info.invest_api_key
-        sell_signal = ModelExecutionService.DEFAULT_SELL_SIGNAL
-        buy_signal = ModelExecutionService.DEFAULT_BUY_SIGNAL
+        sell_signal = backtest.sell_threshold if backtest.sell_threshold is not None else ModelExecutionService.DEFAULT_SELL_SIGNAL
+        buy_signal = backtest.buy_threshold if backtest.buy_threshold is not None else ModelExecutionService.DEFAULT_BUY_SIGNAL
         initial_balance = backtest.initial_balance
 
-        client_response_instruments = await self.instruments_client.get_instruments(instrument_ids=[model.instrument_id])
+        client_response_instruments = await self.instruments_client.get_instruments(
+            instrument_ids=[model.instrument_id],
+            api_key=invest_api_key,
+        )
 
         if (
                 client_response_instruments is None or
@@ -154,7 +165,14 @@ class BacktestService(IBacktestService):
             buy_signal=buy_signal,
         )
 
-        normalizer = self._create_normalizer(model.config)
+        if model.model_type != ModelType.LSTM or not isinstance(model.config, LstmPostTrainConfigRecord):
+            raise NotImplementedError(f"Running backtests on models of type {model.model_type} is not yet implemented")
+        lstmConfig : LstmPostTrainConfigRecord = model.config
+
+        normalizer = Normalizer(
+            mins=np.array(lstmConfig.normalizer_mins, dtype=np.float32),
+            maxs=np.array(lstmConfig.normalizer_maxs, dtype=np.float32),
+        )
 
         test_trader = StockTrader(
             model=model.model,
@@ -165,7 +183,8 @@ class BacktestService(IBacktestService):
             broker=test_broker,
             trading_window_manager=test_trading_window_manager,
             account_id=user_info.invest_account_id,
-            scaler=normalizer
+            scaler=normalizer,
+            candle_interval=BacktestService._candle_interval_to_timeframe(lstmConfig.candle_interval),
         )
 
 
@@ -252,6 +271,8 @@ class BacktestService(IBacktestService):
             initial_balance=db_backtest.initial_balance,
             final_balance=db_backtest.final_balance,
             created_at=db_backtest.created_at,
+            buy_threshold=db_backtest.buy_threshold,
+            sell_threshold=db_backtest.sell_threshold,
         )
 
     @staticmethod
@@ -275,10 +296,11 @@ class BacktestService(IBacktestService):
         raise ValueError(f"Unknown backtest status for db: {domain_backtest_status}")
 
     @staticmethod
-    def _create_normalizer(config: dict) -> Normalizer:
-        if config and 'normalizer_mins' in config and 'normalizer_maxs' in config:
-            return Normalizer(
-                mins=np.array(config['normalizer_mins']),
-                maxs=np.array(config['normalizer_maxs'])
-            )
-        return Normalizer()
+    def _candle_interval_to_timeframe(candle_interval: CandleInterval) -> TimeFrameModel:
+        match candle_interval:
+            case CandleInterval.ONE_MINUTE: return TimeFrameModel.OneMinute
+            case CandleInterval.FIVE_MINUTES: return TimeFrameModel.FiveMinutes
+            case CandleInterval.THIRTY_MINUTES: return TimeFrameModel.ThirtyMinutes
+            case CandleInterval.ONE_HOUR: return TimeFrameModel.OneHour
+            case CandleInterval.ONE_DAY: return TimeFrameModel.OneDay
+        raise ValueError(f"Unknown candle interval: {candle_interval}")

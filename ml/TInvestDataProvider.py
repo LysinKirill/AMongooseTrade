@@ -8,7 +8,8 @@ from typing import Optional, List
 from grpc import aio, ssl_channel_credentials
 from google.protobuf.timestamp_pb2 import Timestamp
 
-from externalClients.TInvestApi.proto import instruments_pb2_grpc
+from app.domain.models.invest.TimeFrameModel import TimeFrameModel
+from externalClients.TInvestApi.proto import instruments_pb2_grpc, marketdata_pb2
 from externalClients.TInvestApi.proto import marketdata_pb2_grpc
 from externalClients.TInvestApi.proto.marketdata_pb2 import (
     GetCandlesRequest,
@@ -255,6 +256,7 @@ class TInvestDataProvider:
         period_start_utc: datetime,
         period_end_utc: datetime,
         instrument_id: str,
+        candle_interval: TimeFrameModel,
         rate_limiter_delay_seconds: float = DEFAULT_RATE_LIMITER_DELAY,
         verbose: bool = False
     ) -> pd.DataFrame:
@@ -273,13 +275,13 @@ class TInvestDataProvider:
                     flag = False
 
                 if verbose:
-                    self.logger.info(f"Fetching data for interval {current_start} - {current_end}. ", end="")
+                    self.logger.info(f"Fetching data for interval {current_start} - {current_end}. ")
 
                 new_df = await self.get_historical_candles(
                     instrument_id="e6123145-9665-43e0-8413-cd61b8aa9b13",
                     from_time=current_start,
                     to_time=current_end,
-                    interval=CandleInterval.CANDLE_INTERVAL_1_MIN
+                    interval=TInvestDataProvider._get_grpc_timeframe(candle_interval),
                 )
 
                 if df is None:
@@ -302,3 +304,13 @@ class TInvestDataProvider:
             self.logger.error(f"Last executed request: {last_request_sent}")
 
         return df
+
+    @staticmethod
+    def _get_grpc_timeframe(timeframe: TimeFrameModel) -> marketdata_pb2.CandleInterval:
+        match timeframe:
+            case TimeFrameModel.Unknown: raise ValueError("Invalid timeframe")
+            case TimeFrameModel.OneMinute: return marketdata_pb2.CandleInterval.CANDLE_INTERVAL_1_MIN
+            case TimeFrameModel.FiveMinutes: return marketdata_pb2.CandleInterval.CANDLE_INTERVAL_5_MIN
+            case TimeFrameModel.ThirtyMinutes: return marketdata_pb2.CandleInterval.CANDLE_INTERVAL_30_MIN
+            case TimeFrameModel.OneHour: return marketdata_pb2.CandleInterval.CANDLE_INTERVAL_HOUR
+            case TimeFrameModel.OneDay: return marketdata_pb2.CandleInterval.CANDLE_INTERVAL_DAY

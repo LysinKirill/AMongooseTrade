@@ -24,10 +24,13 @@ class BacktestRepository(IBacktestRepository):
         b.initial_balance,
         b.final_balance,
         b.created_at,
+        b.buy_threshold,
+        b.sell_threshold,
         u.id as user_id,
         u.email,
         u.invest_api_key,
         u.invest_account_id,
+        u.password_hash,
         m.id as model_id,
         m.instrument_id,
         m."name" as model_name,
@@ -41,7 +44,9 @@ class BacktestRepository(IBacktestRepository):
             model_id: int,
             allocated_amount: float,
             from_: datetime,
-            to: datetime
+            to: datetime,
+            buy_threshold: float | None = None,
+            sell_threshold: float | None = None
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -54,7 +59,9 @@ class BacktestRepository(IBacktestRepository):
                     test_period_start,
                     test_period_end,
                     status,
-                    initial_balance
+                    initial_balance,
+                    buy_threshold,
+                    sell_threshold
                 )
                 VALUES
                 (
@@ -63,7 +70,9 @@ class BacktestRepository(IBacktestRepository):
                     ?test_period_start?,
                     ?test_period_end?,
                     ?status?,
-                    ?initial_balance?
+                    ?initial_balance?,
+                    ?buy_threshold?,
+                    ?sell_threshold?
                 )
                 RETURNING id;
                 ''',
@@ -73,7 +82,9 @@ class BacktestRepository(IBacktestRepository):
                     "test_period_start": from_,
                     "test_period_end": to,
                     "status": BacktestStatus.PENDING.value,
-                    "initial_balance": allocated_amount
+                    "initial_balance": allocated_amount,
+                    "buy_threshold": buy_threshold,
+                    "sell_threshold": sell_threshold,
                 }
             )
 

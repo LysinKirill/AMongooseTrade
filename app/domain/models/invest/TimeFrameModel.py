@@ -7,3 +7,4 @@ class TimeFrameModel(Enum):
     FiveMinutes = 2
     ThirtyMinutes = 3
     OneHour = 4
+    OneDay = 5

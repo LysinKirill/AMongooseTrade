@@ -21,3 +21,5 @@ class BacktestModel:
     initial_balance: float
     final_balance: float | None
     created_at: datetime
+    buy_threshold: float | None
+    sell_threshold: float | None

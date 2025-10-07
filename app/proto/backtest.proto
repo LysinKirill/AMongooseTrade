@@ -4,6 +4,7 @@ package backtest;
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/empty.proto";
+import "google/protobuf/wrappers.proto";
 
 service BacktestService {
   rpc StartBacktest(StartBacktestRequest) returns (StartBacktestResponse) {}
@@ -40,6 +41,8 @@ message BacktestInfo {
   double final_balance = 11;
   google.protobuf.Timestamp created_at = 12;
   ShortModelInfo model_info = 13;
+  google.protobuf.DoubleValue buy_threshold = 14;
+  google.protobuf.DoubleValue sell_threshold = 15;
 }
 
 message GetAllUserBacktestsResponse {
@@ -51,6 +54,8 @@ message StartBacktestRequest {
   google.protobuf.Timestamp from_ = 2;
   google.protobuf.Timestamp to = 3;
   double initial_balance = 4;
+  google.protobuf.DoubleValue buy_threshold = 5;
+  google.protobuf.DoubleValue sell_threshold = 6;
 }
 
 message StartBacktestResponse {

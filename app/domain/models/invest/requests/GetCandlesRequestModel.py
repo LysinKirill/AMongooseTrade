@@ -9,3 +9,4 @@ class GetCandlesRequestModel:
     timeframe: TimeFrameModel
     from_: datetime | None = None
     to: datetime | None = None
+    api_key: str | None = None

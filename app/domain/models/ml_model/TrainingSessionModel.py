@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 from datetime import datetime
-from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
+
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
-from app.domain.models.ml_model.model_kind import ModelKindModel
+from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
+
 type TrainingSessionId = int
 
 
@@ -18,7 +19,6 @@ class TrainingSessionModel:
     model_name: str
     model_kind: ModelKindModel
     trained_model_id: int | None
-    candle_interval: CandleIntervalModel
     started_by_user_id: int
     batch_size: int
     learning_rate: float

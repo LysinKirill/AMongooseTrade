@@ -1,6 +1,8 @@
 import grpc
 
 from datetime import datetime, timedelta, timezone
+
+from app.debug.ExceptionHandler import invest_api_exception_enricher
 from app.domain.models.invest.CandleModel import CandleModel
 from app.domain.models.invest.InstrumentStatType import InstrumentStatType
 from app.domain.models.invest.TimeFrameModel import TimeFrameModel
@@ -25,6 +27,7 @@ class MarketDataClient(BaseClient):
         super().__init__(endpoint, claim_values_service, user_repository)
         self.stub = marketdata_pb2_grpc.MarketDataServiceStub(self.channel)
 
+    @invest_api_exception_enricher
     async def get_candles(self, request: GetCandlesRequestModel.GetCandlesRequestModel) -> list[CandleModel]:
         invest_api_request = marketdata_pb2.GetCandlesRequest(
             instrument_id=request.instrument_id,
@@ -33,7 +36,7 @@ class MarketDataClient(BaseClient):
         )
         setattr(invest_api_request, "from", request.from_)
 
-        response = await self.stub.GetCandles(invest_api_request, metadata=await self.get_metadata())
+        response = await self.stub.GetCandles(invest_api_request, metadata=await self.get_metadata(request.api_key))
 
         return [CandleModel(
             open=BaseClient._quotation_to_float(candle.open),
@@ -121,6 +124,7 @@ class MarketDataClient(BaseClient):
         TimeFrameModel.FiveMinutes: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_5_MIN,
         TimeFrameModel.ThirtyMinutes: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_30_MIN,
         TimeFrameModel.OneHour: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_HOUR,
+        TimeFrameModel.OneDay: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_DAY,
         TimeFrameModel.Unknown: marketdata_pb2.CandleInterval.CANDLE_INTERVAL_UNSPECIFIED,
     }
     @staticmethod

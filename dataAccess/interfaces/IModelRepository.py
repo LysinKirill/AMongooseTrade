@@ -1,6 +1,7 @@
 import torch
 from abc import ABC, abstractmethod
-from typing import Any
+
+from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
 from dataAccess.models.model.GetAllModelsInfo import GetAllModelsInfo
 from dataAccess.models.model.GetModelResponse import GetModelResponse
 from dataAccess.models.model.ModelType import ModelType
@@ -15,15 +16,14 @@ class IModelRepository(ABC):
             name: str,
             model_type: ModelType,
             model: torch.nn.Module,
-            configuration: Any | None
+            configuration: ModelKindModel
         ) -> int:
         pass
 
     @abstractmethod
     async def get_model(
             self,
-            model_id: int,
-            model_for_init: torch.nn.Module | None = None
+            model_id: int
     ) -> GetModelResponse | None:
         pass
 

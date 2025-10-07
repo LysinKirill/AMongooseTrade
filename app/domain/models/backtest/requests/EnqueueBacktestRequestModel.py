@@ -9,3 +9,5 @@ class EnqueueBacktestRequestModel:
     from_: datetime
     to: datetime
     initial_balance: float
+    buy_threshold: float | None
+    sell_threshold: float | None

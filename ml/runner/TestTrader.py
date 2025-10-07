@@ -1,12 +1,14 @@
+import asyncio
 import logging
 import time
-import matplotlib.pyplot as plt
-from grpc import aio
-import numpy as np
-import torch
-import asyncio
 from datetime import datetime, timezone, timedelta
 
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from grpc import aio
+
+from app.domain.models.ml_model.configuration.post_train import PostTrainConfigModel
 from externalClients.TInvestApi.proto import (
     common_pb2,
     orders_pb2,
@@ -19,15 +21,14 @@ from externalClients.TInvestApi.proto.marketdata_pb2 import (
 )
 from ml.TInvestDataProvider import TInvestDataProvider
 from ml.dataAugmentation.Normalizer import Normalizer
-from ml.oneMinute.LSTM.StockPriceLstm import StockPriceLstm
-from ml.oneMinute.LSTM.configuration.LstmConfiguration import LstmConfiguration
+from ml.module.StockPriceLstm import StockPriceLstm
 from ml.runner.configuration.TradingConfiguration import TradingConfiguration
 
 
 class StockTrader:
     def __init__(
             self,
-            model_configuration: LstmConfiguration,  # TODO: replace with supertype for model configuration
+            model_configuration: PostTrainConfigModel,
             trading_configuration: TradingConfiguration,
             device: str,
             invest_api_key: str,
