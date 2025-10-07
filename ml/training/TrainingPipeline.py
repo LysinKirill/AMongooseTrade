@@ -10,6 +10,9 @@ from typing import Callable
 from dotenv import load_dotenv
 from torch.utils.data import DataLoader
 from pandas import DataFrame
+
+from app.domain.models.invest.TimeFrameModel import TimeFrameModel
+from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
 from app.domain.models.ml_model.TrainingResultModel import TrainingResultModel
 from app.domain.models.ml_model.configuration.post_train import PostTrainConfigModel
 from app.domain.models.ml_model.configuration.post_train.LstmPostTrainConfigModel import LstmPostTrainConfigModel
@@ -144,7 +147,7 @@ class TrainingPipeline:
                 period_start_utc=config.train_period_start_utc,
                 period_end_utc=config.train_period_end_utc,
                 instrument_id=config.instrument_id,
-                candle_interval=self.pretrain_config.candle_interval
+                candle_interval=TrainingPipeline._candle_interval_to_timeframe(self.pretrain_config.candle_interval)
             )
         finally:
             await provider.close()
@@ -243,3 +246,14 @@ class TrainingPipeline:
         match model_kind:
             case LstmModelKindModel(): return ModelType.LSTM
         raise ValueError(f"{model_kind} is not supported")
+
+    #TODO: duplicated mapping, extract common logic
+    @staticmethod
+    def _candle_interval_to_timeframe(candle_interval: CandleIntervalModel) -> TimeFrameModel:
+        match candle_interval:
+            case CandleIntervalModel.ONE_MINUTE: return TimeFrameModel.OneMinute
+            case CandleIntervalModel.FIVE_MINUTES: return TimeFrameModel.FiveMinutes
+            case CandleIntervalModel.THIRTY_MINUTES: return TimeFrameModel.ThirtyMinutes
+            case CandleIntervalModel.ONE_HOUR: return TimeFrameModel.OneHour
+            case CandleIntervalModel.ONE_DAY: return TimeFrameModel.OneDay
+        raise ValueError(f"Unknown candle interval: {candle_interval}")

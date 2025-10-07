@@ -1,3 +1,4 @@
+import traceback
 from collections.abc import Callable
 
 from ml.data.configuration.BackoffStrategy import BackoffStrategy
@@ -42,7 +43,8 @@ class RetryPolicy:
                 attempt_number = attempt + 1
                 initial_delay = self.configuration.initial_delay_in_seconds
                 if verbose:
-                    self.logger.error(f"An error occurred executing function '{func.__name__}': {e}. Attempt #{attempt_number}")
+                    self.logger.error(f"An error occurred executing function '{func.__name__}': {e}. Attempt #{attempt_number}\n"
+                                      f"Stack trace:\n{traceback.format_exc()}")
 
                 delay: float = 0
                 match self.configuration.backoff_strategy:

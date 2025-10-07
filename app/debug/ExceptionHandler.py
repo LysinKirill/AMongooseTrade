@@ -54,6 +54,19 @@ def exception_handler(func):
             )
     return wrapper
 
+def invest_api_exception_enricher(func):
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except grpc.aio.AioRpcError as e:
+            error_description = e.trailing_metadata().get('message')
+            if error_description is not None:
+                e.add_note(f"Failure reason: {error_description}")
+            raise
+
+    return wrapper
+
 
 def _business_error_code_to_grpc(code: BusinessErrorCode):
     match code:

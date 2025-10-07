@@ -67,6 +67,7 @@ class ExecutionRepository(IExecutionRepository):
                     u.email,
                     u.invest_api_key,
                     u.invest_account_id,
+                    u.password_hash,
                     m.id as model_id,
                     m.instrument_id,
                     m.name,
@@ -109,6 +110,7 @@ class ExecutionRepository(IExecutionRepository):
                     u.email,
                     u.invest_api_key,
                     u.invest_account_id,
+                    u.password_hash,
                     m.id as model_id,
                     m.instrument_id,
                     m.name,
@@ -242,7 +244,8 @@ class ExecutionRepository(IExecutionRepository):
                 id=record['user_id'],
                 email=record['email'],
                 invest_api_key=record['invest_api_key'],
-                invest_account_id=record['invest_account_id']
+                invest_account_id=record['invest_account_id'],
+                hashed_password=record['password_hash'],
             ),
             model_info=ModelInfo(
                 id=record['model_id'],

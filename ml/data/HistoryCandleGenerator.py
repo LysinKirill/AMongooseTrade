@@ -24,9 +24,10 @@ class HistoryCandleGenerator(ICandleGenerator):
 
     async def load_data(
             self,
-            candle_interval: TimeFrameModel
+            candle_interval: TimeFrameModel,
+            api_key: str | None = None
     ) -> None:
-        provider = TInvestDataProvider(api_key=self.invest_api_key)
+        provider = TInvestDataProvider(api_key=api_key if api_key is not None else self.invest_api_key)
         df = await provider.load_candle_data_for_period(
             period_start_utc=self.start_timestamp,
             period_end_utc=self.end_timestamp,
@@ -48,7 +49,8 @@ class HistoryCandleGenerator(ICandleGenerator):
             instrument_id: str,
             candle_interval: TimeFrameModel,
             preload_candles_count: int = 0,
-            stop_event: asyncio.Event | None = None
+            stop_event: asyncio.Event | None = None,
+            api_key: str | None = None,
     ) -> AsyncGenerator[CandleModel | None, None]:
         await self.load_data(candle_interval)
         for candle in self.candle_data:

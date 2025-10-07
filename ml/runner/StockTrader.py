@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import numpy as np
 import torch
@@ -60,10 +60,25 @@ class StockTrader:
         self.current_candle = 1
         self.iterations = 0
 
+    time_diff_tolerance = timedelta(seconds=10)
 
     async def trading_cycle(self, current_candle: CandleModel):
+        if len(self.candle_history) != 0:
+            last_candle = self.candle_history[-1]
+            time_diff = current_candle.timestamp - last_candle.timestamp
+            min_timedelta = StockTrader._timeframe_to_timedelta(self.candle_interval)
+
+            if time_diff < (min_timedelta - StockTrader.time_diff_tolerance):
+                self.logger.debug("Skipping trading cycle due to time difference being too short\n"
+                                  "Last candle timestamp: {}, current candle timestamp: {}, model candle interval: {}\n",
+                                  time_diff,
+                                  current_candle,
+                                  self.candle_interval
+                                  )
+                return
+
         try:
-            await self.broker.load_instrument(self.instrument_id, self.invest_api_key)
+            await self.broker.load_instrument(self.instrument_id, self.invest_api_key) #TODO: add instrument caching
             portfolio_result = await self.broker.get_portfolio(self.invest_api_key, self.account_id, self.instrument_id)
             if portfolio_result is not None:
                 self.current_balance = portfolio_result.rub
@@ -198,10 +213,12 @@ class StockTrader:
         async for candle in self.candle_source.generate_candles( #TODO: figure out why this triggers warning
                 instrument_id=self.instrument_id,
                 candle_interval=self.candle_interval,
-                preload_candles_count=self.lookback
+                preload_candles_count=self.lookback,
+                api_key=self.invest_api_key,
         ):
             try:
                 self.iterations += 1
+                self.logger.info(f"Iteration #{self.iterations}: candle: {candle}")
                 if candle is None:
                     self.logger.warning("Received no candle from candle source! Skipping trading cycle. timestamp={datetime.now()}")
                     continue
@@ -219,3 +236,14 @@ class StockTrader:
                 self.logger.error(f"Unexpected error: {str(e)}")
                 raise
                 #await asyncio.sleep(60)
+
+    @staticmethod
+    def _timeframe_to_timedelta(timeframe: TimeFrameModel):
+        match timeframe:
+            case TimeFrameModel.Unknown: raise ValueError(f"Unknown timeframe: {timeframe}")
+            case TimeFrameModel.OneMinute: return timedelta(minutes=1)
+            case TimeFrameModel.FiveMinutes: return timedelta(minutes=5)
+            case TimeFrameModel.ThirtyMinutes: return timedelta(minutes=30)
+            case TimeFrameModel.OneHour: return timedelta(hours=1)
+            case TimeFrameModel.OneDay: return timedelta(days=1)
+        raise ValueError(f"Unknown timeframe: {timeframe}")

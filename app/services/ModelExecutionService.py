@@ -1,4 +1,5 @@
 import asyncio
+import traceback
 from datetime import datetime, timezone, timedelta
 from typing import Dict, AsyncGenerator
 import logging
@@ -13,6 +14,7 @@ from app.domain.models.execution.ExecutionModel import ExecutionModel
 from app.domain.models.execution.ExecutionStatusModel import ExecutionStatusModel
 from app.domain.models.execution.requests.CreateExecutionRequestModel import CreateExecutionRequestModel
 from app.domain.models.execution.responses.GetExecutionsResponse import GetExecutionsResponseModel
+from app.domain.models.invest.TimeFrameModel import TimeFrameModel
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
 from app.domain.models.user.UserInfoModel import UserInfoModel
 from app.domain.models.invest.CandleModel import CandleModel
@@ -22,7 +24,9 @@ from app.mappers.domain_dal.CommonMapper import CommonMapper
 from dataAccess.interfaces.IExecutionRepository import IExecutionRepository
 from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.IUserRepository import IUserRepository
+from dataAccess.models.model.CandleInterval import CandleInterval
 from dataAccess.models.model.ModelInfo import ModelInfo
+from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.user.UserInfo import UserInfo
 from dataAccess.models.execution.ExecutionRecord import ExecutionRecord
 from dataAccess.models.execution.ExecutionStatus import ExecutionStatus
@@ -143,14 +147,16 @@ class ModelExecutionService(IModelExecutionService):
             return False
 
         instrument_id = model_response.instrument_id
-        lookback = model_response.config.get('lookback_window', 16) if model_response.config else 16
+        lookback = model_response.config.sequence_length if model_response.config else 16
 
         try:
             async with (self.lock):
                 if instrument_id not in self.candle_generators:
                     gen = self.candle_generator_factory.generate_candles(
                         instrument_id,
-                        preload_candles_count=lookback
+                        preload_candles_count=lookback,
+                        candle_interval=ModelExecutionService._candle_interval_to_timeframe(model_response.config.candle_interval), #TODO: WTF dependency, extract common mapping logic
+                        api_key=execution.user_info.invest_api_key
                     )
                     self.candle_generators[instrument_id] = gen
 
@@ -189,7 +195,7 @@ class ModelExecutionService(IModelExecutionService):
             return True
 
         except Exception as e:
-            logger.error(f"Error in execution {execution_id}: {str(e)}")
+            logger.error(f"Error in execution {execution_id}: {str(e)}\nStack trace: {traceback.format_exc()}")
             await self._mark_execution_failed(execution_id)
             return False
 
@@ -225,8 +231,16 @@ class ModelExecutionService(IModelExecutionService):
     ):
         model = model_info.model.to(self.device)
         model.eval()
-        normalizer = self._create_normalizer(model_info.config)
-        trading_params = model_info.config.get('trading_params', {}) if model_info.config else {}
+        if model_info.model_type != ModelType.LSTM:
+            raise NotImplementedError(
+                f"Model type {model_info.model_type} not implemented. Either get normalizer from other model type, or modify execution logic to not use normalizer")
+
+        normalizer = Normalizer(
+            mins=model_info.config.normalizer_mins,
+            maxs=model_info.config.normalizer_maxs
+        )
+        #TODO: we have to store trading configuration somewhere alongside the model, for now default values are used, which are VERY LIKELY to be suboptimal for different models
+        #trading_params = model_info.config.get('trading_params', {}) if model_info.config else {}
 
         candles = self.candle_data[instrument_id][1][-lookback:]
         current_candle = candles[-1]
@@ -244,7 +258,6 @@ class ModelExecutionService(IModelExecutionService):
         current_price = current_candle.close
         expected_return = (pred_price - current_price) / current_price
 
-
         trade_available = await self.trading_window_manager.check_trade_available(
             instrument_id=instrument_id,
             timestamp=current_candle.timestamp,
@@ -257,14 +270,14 @@ class ModelExecutionService(IModelExecutionService):
         if not execution:
             return
 
-        if (expected_return > trading_params.get('buy_signal', ModelExecutionService.DEFAULT_BUY_SIGNAL)
-                and execution.shares_owned == 0):
+        #if (expected_return > trading_params.get('buy_signal', ModelExecutionService.DEFAULT_BUY_SIGNAL)
+        if expected_return > ModelExecutionService.DEFAULT_BUY_SIGNAL and execution.shares_owned == 0:
             await self._execute_buy(
                 execution,
                 current_price,
             )
-        elif (expected_return < -trading_params.get('sell_signal', ModelExecutionService.DEFAULT_SELL_SIGNAL)
-              and execution.shares_owned > 0):
+        #elif (expected_return < -trading_params.get('sell_signal', ModelExecutionService.DEFAULT_SELL_SIGNAL)
+        elif expected_return < -ModelExecutionService.DEFAULT_SELL_SIGNAL and execution.shares_owned > 0:
             await self._execute_sell(
                 execution,
                 current_price
@@ -421,3 +434,14 @@ class ModelExecutionService(IModelExecutionService):
             case ExecutionStatus.RUNNING: return ExecutionStatusModel.RUNNING
             case ExecutionStatus.COMPLETED: return ExecutionStatusModel.COMPLETED
         return ExecutionStatusModel.UNKNOWN
+
+    #TODO: duplicated mapping, extract common logic
+    @staticmethod
+    def _candle_interval_to_timeframe(candle_interval: CandleInterval) -> TimeFrameModel:
+        match candle_interval:
+            case CandleInterval.ONE_MINUTE: return TimeFrameModel.OneMinute
+            case CandleInterval.FIVE_MINUTES: return TimeFrameModel.FiveMinutes
+            case CandleInterval.THIRTY_MINUTES: return TimeFrameModel.ThirtyMinutes
+            case CandleInterval.ONE_HOUR: return TimeFrameModel.OneHour
+            case CandleInterval.ONE_DAY: return TimeFrameModel.OneDay
+        raise ValueError(f"Unknown candle interval: {candle_interval}")
