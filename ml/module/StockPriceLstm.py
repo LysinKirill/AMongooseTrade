@@ -1,14 +1,13 @@
 import torch.nn as nn
-from ml.configuration.FullModelInfo import FullModelInfo
+from app.domain.models.ml_model.configuration.pre_train.LstmModelKindModel import LstmModelKindModel
 
 
 class StockPriceLstm(nn.Module):
     def __init__(
             self,
-            model_info: FullModelInfo,
+            configuration: LstmModelKindModel,
     ):
         super().__init__()
-        configuration = model_info.model_configuration
 
         #TODO: use configuration instead of hardcoded parameters
         input_size = 1
