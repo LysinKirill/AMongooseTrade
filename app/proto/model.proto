@@ -40,16 +40,18 @@ message GetGridSearchRequest {
 }
 
 message GetGridSearchResponse {
-  GridSearchStatus status = 1;
-  GridSearchResult result = 2;
-  google.protobuf.Timestamp created_at = 3;
-  google.protobuf.Timestamp started_at = 4;
-  google.protobuf.Timestamp finished_at = 5;
+  int64 grid_search_id = 1;
+  int64 model_id = 2;
+  GridSearchStatus status = 3;
+  GridSearchResult result = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp started_at = 6;
+  google.protobuf.Timestamp finished_at = 7;
+  google.protobuf.Timestamp period_from = 8;
+  google.protobuf.Timestamp period_to = 9;
 }
 
 message GridSearchResult {
-  int64 grid_search_id = 1;
-  int64 model_id = 2;
   float best_buy_threshold = 3;
   float best_sell_threshold = 4;
   float final_portfolio_value = 5;
