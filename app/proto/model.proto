@@ -19,10 +19,11 @@ service ModelService {
   rpc GetGridSearch(GetGridSearchRequest) returns (GetGridSearchResponse) {}
 }
 
+// Represents evenly spaced float values from start to stop in amount of number_of_points
 message Range {
   float start = 1;
   float stop = 2;
-  float step = 3;
+  int32 number_of_points = 3;
 }
 
 enum GridSearchStatus {
