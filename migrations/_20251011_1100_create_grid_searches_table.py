@@ -19,10 +19,10 @@ class _20251011_1100_create_grid_searches_table(ForwardMigration):
                 started_by_user_id INTEGER NOT NULL REFERENCES users(id),
                 min_buy_threshold REAL NOT NULL,
                 max_buy_threshold REAL NOT NULL,
-                buy_sample_count REAL NOT NULL,
+                buy_sample_count INTEGER NOT NULL,
                 min_sell_threshold REAL NOT NULL,
                 max_sell_threshold REAL NOT NULL,
-                sell_sample_count REAL NOT NULL,
+                sell_sample_count INTEGER NOT NULL,
                 best_backtest_id INTEGER REFERENCES models(id)
             );
             '''
