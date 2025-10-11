@@ -4,12 +4,13 @@ from app.domain.models.backtest.BacktestModel import BacktestModel
 from app.domain.models.backtest.BacktestStatusModel import BacktestStatusModel
 from app.domain.models.backtest.requests.EnqueueBacktestRequestModel import EnqueueBacktestRequestModel
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
+from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.models.user.UserInfoModel import UserInfoModel
 from app.domain.services.IBacktestService import IBacktestService
 from app.domain.services.IClaimValuesService import IClaimValuesService
 from app.infrastructure.JwtAuthorizationDecorator import jwt_authorization
 from app.infrastructure.RequestResponseLogging import request_response_logging
-from app.proto import backtest_pb2, backtest_pb2_grpc
+from app.proto import backtest_pb2, backtest_pb2_grpc, model_pb2
 
 
 class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
@@ -72,6 +73,66 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
             backtests=list(map(BacktestGrpcService._get_grpc_backtest, response.backtests))
         )
 
+    @exception_handler
+    @request_response_logging()
+    @jwt_authorization
+    async def StartGridSearch(
+            self,
+            request: model_pb2.StartGridSearchRequest,
+            context
+    ) -> model_pb2.StartGridSearchResponse:
+        start_grid_search_request = StartGridSearchRequestModel(
+            model_id=request.model_id,
+            from_=request.from_.ToDatetime(),
+            to=request.to.ToDatetime(),
+            buy_thresholds=ModelGrpcService._grpc_range_to_linspace(request.buy_thresholds),
+            sell_thresholds=ModelGrpcService._grpc_range_to_linspace(request.sell_thresholds),
+            initial_balance=request.initial_balance,
+        )
+        started_grid_search_id = await self.model_service.start_grid_search(start_grid_search_request)
+        return model_pb2.StartGridSearchResponse(grid_search_id=started_grid_search_id)
+
+    @exception_handler
+    @request_response_logging()
+    @jwt_authorization
+    async def GetGridSearch(
+            self,
+            request: model_pb2.GetGridSearchRequest,
+            context
+    ) -> model_pb2.GetGridSearchResponse:
+        grid_search = await self.model_service.get_grid_search(request.grid_search_id)
+        return model_pb2.GetGridSearchResponse(
+            status=ModelGrpcService._get_grpc_grid_search_status(grid_search.status),
+            result=ModelGrpcService._get_grpc_grid_search_result(grid_search.result),
+            created_at=grid_search.created_at,
+            started_at=grid_search.started_at,
+            finished_at=grid_search.finished_at,
+            period_from=grid_search.period_from,
+            period_to=grid_search.period_to,
+        )
+
+    @staticmethod
+    def _get_grpc_grid_search_result(domain_grid_search_result: GridSearchResultModel) -> model_pb2.GridSearchResult:
+        return model_pb2.GridSearchResult(
+            best_buy_threshold=domain_grid_search_result.best_buy_threshold,
+            best_sell_threshold=domain_grid_search_result.best_sell_threshold,
+            final_portfolio_value=domain_grid_search_result.final_portfolio_value,
+        )
+
+    @staticmethod
+    def _get_grpc_grid_search_status(domain_grid_search_status: GridSearchStatusModel) -> model_pb2.GridSearchStatus:
+        match domain_grid_search_status:
+            case GridSearchStatusModel.PENDING:     return model_pb2.GridSearchStatus.GridSearchStatus_Pending
+            case GridSearchStatusModel.RUNNING:     return model_pb2.GridSearchStatus.GridSearchStatus_Running
+            case GridSearchStatusModel.COMPLETED:   return model_pb2.GridSearchStatus.GridSearchStatus_Completed
+            case GridSearchStatusModel.FAILED:      return model_pb2.GridSearchStatus.GridSearchStatus_Failed
+            case GridSearchStatusModel.CANCELLED:   return model_pb2.GridSearchStatus.GridSearchStatus_Cancelled
+        return model_pb2.GridSearchStatus.GridSearchStatus_Unknown
+
+    @staticmethod
+    def _grpc_range_to_linspace(grpc_range: model_pb2.Range) -> npt.NDArray[float]:
+        return np.linspace(grpc_range.start, grpc_range.stop, grpc_range.number_of_points)
+
     @staticmethod
     def _get_grpc_backtest_status(domain_backtest_status: BacktestStatusModel):
         match domain_backtest_status:
@@ -120,3 +181,14 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
             type=domain_model.model_type,
             created_at=domain_model.created_at,
         )
+
+    @staticmethod
+    def _get_domain_training_session_status(training_status: model_pb2.TrainingSessionStatus) -> TrainingSessionStatusModel:
+        match training_status:
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Pending:     return TrainingSessionStatusModel.PENDING
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Running:     return TrainingSessionStatusModel.RUNNING
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Failed:      return TrainingSessionStatusModel.FAILED
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Completed:   return TrainingSessionStatusModel.COMPLETED
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Cancelled:   return TrainingSessionStatusModel.CANCELLED
+        raise ValueError(f"Training session status {training_status} is not supported")
+

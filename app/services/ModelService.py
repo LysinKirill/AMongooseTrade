@@ -2,20 +2,19 @@ import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+
 from app.domain.exceptions.model.ModelKindResolveFailedException import ModelKindResolveFailedException
 from app.domain.exceptions.model.TrainingSessionNotFoundException import TrainingSessionNotFoundException
 from app.domain.exceptions.user.UserNotFoundException import UserNotFoundException
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
 from app.domain.exceptions.validation.ValidationException import ValidationException
 from app.domain.models.ml_model.CandleIntervalModel import CandleIntervalModel
-from app.domain.models.ml_model.responses.GetGridSearchResponseModel import GetGridSearchResponseModel, GridSearchId
 from app.domain.models.ml_model.ShortModelInfoModel import ShortModelInfoModel
 from app.domain.models.ml_model.TrainingResultModel import TrainingResultModel
 from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
 from app.domain.models.ml_model.configuration.pre_train.LstmModelKindModel import LstmModelKindModel
-from app.domain.models.ml_model.requests.StartGridSearchRequestModel import StartGridSearchRequestModel
 from app.domain.models.ml_model.requests.StartTrainingRequestModel import StartTrainingRequestModel
 from app.domain.models.ml_model.responses.GetAllModelsInfoResponseModel import GetAllModelsInfoResponseModel
 from app.domain.models.ml_model.responses.GetModelResponseModel import GetModelResponseModel
@@ -34,8 +33,9 @@ from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
 from dataAccess.models.model.config.pre_train import PreTrainConfigRecord
 from dataAccess.models.model.config.pre_train.LstmPreTrainConfigRecord import LstmPreTrainConfigRecord
 from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
+from ml.oneMinute.LSTM.training.train import \
+    train_model as train_model_func  # TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
 from ml.training.TrainingPipeline import TrainingPipeline
-from ml.oneMinute.LSTM.training.train import train_model as train_model_func #TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
 
 
 class ModelService(IModelService):
@@ -158,13 +158,6 @@ class ModelService(IModelService):
         )
 
         return asyncio.wrap_future(thread_future)
-
-    async def start_grid_search(self, request: StartGridSearchRequestModel) -> GridSearchId:
-        raise NotImplementedError()
-
-    async def get_grid_search(self, grid_search_id: GridSearchId) -> GetGridSearchResponseModel:
-        raise NotImplementedError()
-
 
     def _run_pipeline_in_thread(self, pipeline: TrainingPipeline, session_id: TrainingSessionId) -> TrainingResultModel:
         """

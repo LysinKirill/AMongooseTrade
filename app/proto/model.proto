@@ -15,59 +15,6 @@ service ModelService {
   rpc StartTraining(StartTrainingRequest) returns (StartTrainingResponse) {}
   rpc GetTrainingSession(GetTrainingSessionRequest) returns (TrainingSession) {}
   rpc GetTrainingSessionsByStatus(GetTrainingSessionsByStatusRequest) returns (GetTrainingSessionsByStatusResponse) {}
-  rpc StartGridSearch(StartGridSearchRequest) returns (StartGridSearchResponse) {}
-  rpc GetGridSearch(GetGridSearchRequest) returns (GetGridSearchResponse) {}
-}
-
-// Represents evenly spaced float values from start to stop in amount of number_of_points
-message Range {
-  float start = 1;
-  float stop = 2;
-  int32 number_of_points = 3;
-}
-
-enum GridSearchStatus {
-  GridSearchStatus_Unknown = 0;
-  GridSearchStatus_Pending = 1;
-  GridSearchStatus_Running = 2;
-  GridSearchStatus_Failed = 3;
-  GridSearchStatus_Completed = 4;
-  GridSearchStatus_Cancelled = 5;
-}
-
-message GetGridSearchRequest {
-  int64 grid_search_id = 1;
-}
-
-message GetGridSearchResponse {
-  int64 grid_search_id = 1;
-  int64 model_id = 2;
-  GridSearchStatus status = 3;
-  GridSearchResult result = 4;
-  google.protobuf.Timestamp created_at = 5;
-  google.protobuf.Timestamp started_at = 6;
-  google.protobuf.Timestamp finished_at = 7;
-  google.protobuf.Timestamp period_from = 8;
-  google.protobuf.Timestamp period_to = 9;
-}
-
-message GridSearchResult {
-  float best_buy_threshold = 3;
-  float best_sell_threshold = 4;
-  float final_portfolio_value = 5;
-}
-
-message StartGridSearchRequest {
-  int64 model_id = 1;
-  google.protobuf.Timestamp from_ = 2;
-  google.protobuf.Timestamp to = 3;
-  Range buy_thresholds = 4;
-  Range sell_thresholds = 5;
-  float initial_balance = 6;
-}
-
-message StartGridSearchResponse {
-  int64 grid_search_id = 1;
 }
 
 message GetTrainingSessionsByStatusRequest {

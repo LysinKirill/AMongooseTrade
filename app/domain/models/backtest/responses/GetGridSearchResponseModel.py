@@ -1,11 +1,9 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from app.domain.models.ml_model.GridSearchResultModel import GridSearchResultModel
-from app.domain.models.ml_model.GridSearchStatusModel import GridSearchStatusModel
-
-type GridSearchId = int
-
+from app.domain.models.backtest.GridSearchResultModel import GridSearchResultModel
+from app.domain.models.backtest.GridSearchStatusModel import GridSearchStatusModel
+from app.domain.models.backtest import GridSearchId
 
 @dataclass(frozen=True)
 class GetGridSearchResponseModel:

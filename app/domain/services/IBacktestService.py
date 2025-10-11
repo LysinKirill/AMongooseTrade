@@ -4,6 +4,9 @@ from app.domain.models.backtest.BacktestStatusModel import BacktestStatusModel
 from app.domain.models.backtest.requests.EnqueueBacktestRequestModel import EnqueueBacktestRequestModel
 from app.domain.models.backtest.responses.EnqueueBacktestResponseModel import EnqueueBacktestResponseModel
 from app.domain.models.backtest.responses.GetBacktestForUserResponseModel import GetBacktestForUserResponseModel
+from app.domain.models.backtest.requests.StartGridSearchRequestModel import StartGridSearchRequestModel
+from app.domain.models.backtest import GridSearchId
+from app.domain.models.backtest.responses.GetGridSearchResponseModel import GetGridSearchResponseModel
 
 
 class IBacktestService(ABC):
@@ -37,4 +40,12 @@ class IBacktestService(ABC):
 
     @abstractmethod
     async def get_backtests_for_user(self) -> GetBacktestForUserResponseModel:
+        pass
+
+    @abstractmethod
+    async def start_grid_search(self, request: StartGridSearchRequestModel) -> GridSearchId:
+        pass
+
+    @abstractmethod
+    async def get_grid_search(self, grid_search_id: GridSearchId) -> GetGridSearchResponseModel:
         pass
