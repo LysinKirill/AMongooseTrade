@@ -34,6 +34,7 @@ from app.workers.TrainingSessionWorker import TrainingSessionWorker
 from dataAccess.repositories.BacktestRepository import BacktestRepository
 from dataAccess.repositories.CandleRepository import CandleRepository
 from dataAccess.repositories.ExecutionRepository import ExecutionRepository
+from dataAccess.repositories.GridSearchRepository import GridSearchRepository
 from dataAccess.repositories.TrainingSessionRepository import TrainingSessionRepository
 from dataAccess.repositories.UserRepository import UserRepository
 from dataAccess.repositories.ModelRepository import ModelRepository
@@ -120,6 +121,11 @@ class Container(containers.DeclarativeContainer):
 
     backtest_repository = providers.Factory(
         BacktestRepository,
+        connection_provider=pg_connection_provider
+    )
+
+    grid_search_repository = providers.Factory(
+        GridSearchRepository,
         connection_provider=pg_connection_provider
     )
 
@@ -221,6 +227,7 @@ class Container(containers.DeclarativeContainer):
         model_repository=model_repository,
         instruments_client=instruments_client,
         claim_values_service=claim_values_service,
+        grid_search_repository=grid_search_repository
     )
     user_grpc_service = providers.Factory(
         UserGrpcService,
