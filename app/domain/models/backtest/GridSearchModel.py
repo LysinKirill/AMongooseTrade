@@ -6,7 +6,7 @@ from app.domain.models.backtest.GridSearchStatusModel import GridSearchStatusMod
 from app.domain.models.backtest import GridSearchId
 
 @dataclass(frozen=True)
-class GetGridSearchResponseModel:
+class GridSearchModel:
     grid_search_id: GridSearchId
     model_id: int
     status: GridSearchStatusModel

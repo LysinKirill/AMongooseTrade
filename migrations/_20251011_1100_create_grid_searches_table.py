@@ -23,7 +23,8 @@ class _20251011_1100_create_grid_searches_table(ForwardMigration):
                 min_sell_threshold REAL NOT NULL,
                 max_sell_threshold REAL NOT NULL,
                 sell_sample_count INTEGER NOT NULL,
-                best_backtest_id INTEGER REFERENCES models(id)
+                best_backtest_id INTEGER REFERENCES models(id),
+                initial_balance NUMERIC(20, 2) NOT NULL
             );
             '''
         )
