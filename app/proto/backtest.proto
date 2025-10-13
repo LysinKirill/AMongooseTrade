@@ -46,6 +46,9 @@ message GetGridSearchResponse {
   google.protobuf.Timestamp finished_at = 7;
   google.protobuf.Timestamp period_from = 8;
   google.protobuf.Timestamp period_to = 9;
+  Range buy_thresholds = 10;
+  Range sell_thresholds = 11;
+  float initial_balance = 12;
 }
 
 message GridSearchResult {

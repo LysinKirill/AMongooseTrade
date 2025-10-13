@@ -3,6 +3,7 @@ from app.domain.models.backtest.BacktestStatusModel import BacktestStatusModel
 from app.domain.models.backtest.GridSearchModel import GridSearchModel
 from app.domain.models.backtest.GridSearchResultModel import GridSearchResultModel
 from app.domain.models.backtest.GridSearchStatusModel import GridSearchStatusModel
+from app.domain.models.common.FloatIntervalModel import FloatIntervalModel
 from app.domain.models.invest.TimeFrameModel import TimeFrameModel
 from app.mappers.domain_dal.CommonMapper import CommonMapper
 from dataAccess.models.backtest.BacktestRecord import BacktestRecord
@@ -26,6 +27,18 @@ class BacktestMapper:
             result=BacktestMapper.get_domain_grid_search_result(db_grid_search.result),
             started_at=db_grid_search.started_at,
             finished_at=db_grid_search.finished_at,
+            started_by_user_id=db_grid_search.started_by_user_id,
+            buy_thresholds=FloatIntervalModel(
+                start=db_grid_search.min_buy_threshold,
+                end=db_grid_search.max_buy_threshold,
+                number_of_points=db_grid_search.buy_sample_count
+            ),
+            sell_thresholds=FloatIntervalModel(
+                start=db_grid_search.min_sell_threshold,
+                end=db_grid_search.max_sell_threshold,
+                number_of_points=db_grid_search.sell_sample_count
+            ),
+            initial_balance=db_grid_search.initial_balance,
         )
 
 
