@@ -88,19 +88,6 @@ class StockTrader:
         }
 
 
-    def load(
-        self,
-        saved_model_path: str,
-        saved_normalizer_path: str
-    ):
-        self.model.load_state_dict(torch.load(saved_model_path))
-        with open(saved_normalizer_path, 'rb') as f:
-            params = list(map(float, f.readline().split()))
-            self.scaler = Normalizer(
-                mins=np.array(params[0], dtype=np.float32),
-                maxs=np.array(params[1], dtype=np.float32),
-            )
-
     NANO_CONVERSION_FACTOR = 1e-9
     @staticmethod
     def quotation_to_float(quotation: common_pb2.Quotation) -> float:

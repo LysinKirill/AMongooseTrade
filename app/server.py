@@ -308,10 +308,12 @@ async def serve():
 
     execution_worker = container.model_execution_worker()
     backtest_worker = container.backtest_execution_worker()
+    grid_search_worker = container.grid_search_worker()
     training_session_worker = container.training_session_worker()
 
     await execution_worker.start()
     await backtest_worker.start()
+    await grid_search_worker.start()
     await training_session_worker.start()
 
     try:
@@ -320,8 +322,10 @@ async def serve():
     except (asyncio.CancelledError, KeyboardInterrupt):
         logger.info("Shutdown signal received. Gracefully stopping server...")
 
+        #TODO: stop tasks in parallel
         await execution_worker.stop()
         await backtest_worker.stop()
+        await grid_search_worker.stop()
         await training_session_worker.stop()
 
         await server.stop(GRACE_PERIOD_IN_SECOND)
