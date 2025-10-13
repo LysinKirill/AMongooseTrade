@@ -1,16 +1,14 @@
-import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-
 import numpy as np
 import torch
-
-from app.domain.models.backtest.GridSearchModel import GridSearchModel
+from app.domain.models.common.FloatIntervalModel import FloatIntervalModel
 from app.domain.models.invest.CandleModel import CandleModel
+from app.domain.models.invest.TimeFrameModel import TimeFrameModel
+from dataAccess.models.model.CandleInterval import CandleInterval
 from dataAccess.models.model.GetModelResponse import GetModelResponse
 from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
-from ml.data.interface.IBroker import IBroker
 from ml.data.interface.ICandleGenerator import ICandleGenerator
 from ml.data.interface.ITradingWindowManager import ITradingWindowManager
 from ml.dataAugmentation.Normalizer import Normalizer
@@ -21,252 +19,225 @@ class TradingParametersConfig:
     sell_threshold: float
     buy_threshold: float
 
+
 @dataclass(frozen=True)
 class RunResult:
     total_trades: int
-    final_portfolio_value: float
+    profit: float
     started_at: datetime
     finished_at: datetime
 
-#TODO: verify this against single backtest
+@dataclass(frozen=True)
+class BatchRunResult:
+    results_map: dict[TradingParametersConfig, RunResult]
+
+# TODO: verify this against single backtest
 class BatchBacktestRunner:
     def __init__(
             self,
-            grid_search: GridSearchModel,
             model_info: GetModelResponse,
             invest_api_key: str,
             account_id: str,
             lot_size: int,
             trading_window_manager: ITradingWindowManager,
             candle_source: ICandleGenerator,
-            broker: IBroker,
+            buy_thresholds: FloatIntervalModel,
+            sell_thresholds: FloatIntervalModel,
+            initial_balance: float,
             commission: float = 0.0005,
     ):
+        #TODO: user TestBroker instead of manually tracking trading state
         logger = logging.getLogger(__name__)
         logger.setLevel(logging.ERROR)
         self.logger = logger
-        self.last_buy_price: float | None = None
         self.trading_window_manager = trading_window_manager
-        self.broker = broker
         self.candle_source = candle_source
         if not isinstance(model_info.config, LstmPostTrainConfigRecord):
             raise NotImplementedError("Currently grid search is only supported for Lstm models")
 
-        model_config: LstmPostTrainConfigRecord = model_info.config
-        self.candle_interval = model_config.candle_interval
-        self.lookback = model_config.sequence_length
+        self.model_config: LstmPostTrainConfigRecord = model_info.config
+        self.candle_interval = BatchBacktestRunner._candle_interval_to_timeframe(self.model_config.candle_interval)
+        self.lookback = self.model_config.sequence_length
 
+        self.lot_size = lot_size
         self.invest_api_key = invest_api_key
         self.account_id = account_id
         self.model = model_info.model
         self.instrument_id = model_info.instrument_id
         self.commission = commission
-        self.current_balance: float = 0.0
-        self.current_shares: int = 0
-        self.candle_history: list[CandleModel] = []
+        self.initial_balance = initial_balance
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
 
         self.model.eval().to(self.device)
+        self.candles: list[CandleModel] | None = None
+        self.predictions: np.ndarray | None = None
         self.scaler = Normalizer(
-            mins=model_config.normalizer_mins,
-            maxs=model_config.normalizer_maxs,
+            mins=self.model_config.normalizer_mins,
+            maxs=self.model_config.normalizer_maxs,
         )
-        self.current_candle = 1
-        self.iterations = 0
+
+        self.trading_parameters = [
+            TradingParametersConfig(
+                sell_threshold=sell_threshold,
+                buy_threshold=buy_threshold
+            )
+            for sell_threshold in
+            np.linspace(sell_thresholds.start, sell_thresholds.stop, sell_thresholds.number_of_points)
+            for buy_threshold in np.linspace(buy_thresholds.start, buy_thresholds.stop, buy_thresholds.number_of_points)
+        ]
+        self.results_map: dict[TradingParametersConfig, RunResult] = {}
 
     time_diff_tolerance = timedelta(seconds=10)
 
     async def _load_all_candles(self):
-        raise NotImplementedError()
+        candle_gen = self.candle_source.generate_candles(
+            self.instrument_id,
+            self.candle_interval,
+            self.lookback,
+            self.invest_api_key
+        )
+        self.candles = [item async for item in candle_gen]
 
     async def _set_all_predictions(self):
-        raise NotImplementedError()
+        """Perform batch inference for all possible sequences"""
+        if self.candles is None:
+            await self._load_all_candles()
 
-    async def trading_cycle(
-            self,
-            current_candle: CandleModel
-    ):
-        if len(self.candle_history) != 0:
-            last_candle = self.candle_history[-1]
-            time_diff = current_candle.timestamp - last_candle.timestamp
-            min_timedelta = StockTrader._timeframe_to_timedelta(self.candle_interval)
-
-            if time_diff < (min_timedelta - StockTrader.time_diff_tolerance):
-                self.logger.debug("Skipping trading cycle due to time difference being too short\n"
-                                  "Last candle timestamp: {}, current candle timestamp: {}, model candle interval: {}\n",
-                                  time_diff,
-                                  current_candle,
-                                  self.candle_interval
-                                  )
-                return
-
-        try:
-            await self.broker.load_instrument(self.instrument_id, self.invest_api_key) #TODO: add instrument caching
-            portfolio_result = await self.broker.get_portfolio(self.invest_api_key, self.account_id, self.instrument_id)
-            if portfolio_result is not None:
-                self.current_balance = portfolio_result.rub
-                self.current_shares = portfolio_result.shares
-
-            current_price = current_candle.close
-
-            self.candle_history.append(current_candle)
-
-            if len(self.candle_history) > self.lookback:
-                self.candle_history = self.candle_history[-self.lookback:]
-            else:
-                self.logger.info(f"Not enough price history [{len(self.candle_history)}]. Skipping trading cycle")
-                return
-
+        sequences = []
+        for i in range(len(self.candles) - self.lookback):
             features = np.array([
                 [candle.close]
-                for candle in self.candle_history
+                for candle in self.candles[i:i + self.lookback]
             ])
+            sequences.append(features)
 
-            normalized_data = self.scaler.transform(features)
-            seq = torch.FloatTensor(normalized_data).unsqueeze(0).to(self.device)
+        if not sequences:
+            self.predictions = np.array([])
+            return
 
-            with torch.no_grad():
-                pred = self.model(seq).cpu().numpy()[0]
-                pred_price = self.scaler.inverse_transform(
-                    np.array([[pred, pred, pred, pred, 0]])
-                )[0][3]
+        normalized_sequences = [self.scaler.transform(seq) for seq in sequences]
+        batch_tensor = torch.FloatTensor(np.array(normalized_sequences)).to(self.device)
 
+        with torch.no_grad():
+            predictions = self.model(batch_tensor).cpu().numpy()
+
+        self.predictions = np.array([
+            self.scaler.inverse_transform(
+                np.array([[pred, pred, pred, pred, 0]])
+            )[0][3] for pred in predictions
+        ])
+
+    async def _simulate_trading_for_parameters(
+            self,
+            trading_config: TradingParametersConfig
+    ) -> RunResult:
+        """Simulate trading with given parameters using precomputed predictions"""
+        #TODO: stop loss / take profit
+        # Reset state for this parameter combination
+        current_balance = self.initial_balance
+        current_shares = 0
+        total_trades = 0
+        candle_history: list[CandleModel] = []
+
+        started_at = datetime.now()
+
+        for i in range(self.lookback, len(self.candles)):
+            current_candle = self.candles[i]
+
+            if len(candle_history) != 0:
+                last_candle = candle_history[-1]
+                time_diff = current_candle.timestamp - last_candle.timestamp
+                min_timedelta = BatchBacktestRunner._timeframe_to_timedelta(self.candle_interval)
+
+                if time_diff < (min_timedelta - BatchBacktestRunner.time_diff_tolerance):
+                    self.logger.debug("Skipping trading cycle due to time difference being too short\n"
+                                      "Last candle timestamp: {}, current candle timestamp: {}, model candle interval: {}\n",
+                                      time_diff,
+                                      current_candle,
+                                      self.candle_interval
+                                      )
+                    continue
+
+            prediction_idx = i - self.lookback
+
+            candle_history.append(current_candle)
+            if len(candle_history) > self.lookback:
+                candle_history = candle_history[-self.lookback:]
+
+            current_price = current_candle.close
+            pred_price = self.predictions[prediction_idx]
             expected_return = (pred_price - current_price) / current_price
+
             trade_available = await self.trading_window_manager.check_trade_available(
                 instrument_id=self.instrument_id,
                 timestamp=current_candle.timestamp,
             )
 
-            portfolio_value = await self.broker.get_portfolio_value(current_price)
-
-            self.logger.info(
-                f"Candle #{self.current_candle}:"
-                f" Current price = {current_price:.3f},"
-                f" Predicted price = {pred_price:.3f},"
-                f" expected return = {expected_return:.5f}."
-                f" Portfolio value = {portfolio_value:.2f},"
-                f" Timestamp = {current_candle.timestamp}" + ("" if trade_available else " [Trade unavailable]")
-            )
-            self.current_candle += 1
-
             if not trade_available:
-                return
+                continue
 
-            if expected_return > self.trading_configuration.buy_signal and self.current_shares == 0:
-                max_lots = await self.broker.get_max_lots(
-                    invest_api_key=self.invest_api_key,
-                    account_id=self.account_id,
-                    instrument_id=self.instrument_id,
-                    operation=OperationType.Buy,
-                    expected_price=current_price
-                )
-                if max_lots > 0:
-                    self.logger.info(f"Place buy order for {max_lots} lots")
-                    await self.broker.place_order(
-                        invest_api_key=self.invest_api_key,
-                        account_id=self.account_id,
-                        instrument_id=self.instrument_id,
-                        operation=OperationType.Buy,
-                        quantity=max_lots,
-                        expected_price=current_price,
-                    )
+            if expected_return > trading_config.buy_threshold and current_shares == 0:
+                max_affordable_share_lots = int(current_balance / (current_price * self.lot_size * (1 + self.commission)))
+                if max_affordable_share_lots > 0:
+                    cost = max_affordable_share_lots * current_price * self.lot_size * (1 + self.commission)
+                    current_balance -= cost
+                    current_shares += max_affordable_share_lots * self.lot_size
+                    total_trades += 1
 
-                    self.last_buy_price = current_price
-            elif expected_return < -self.trading_configuration.sell_signal and self.current_shares > 0:
-                max_lots = await self.broker.get_max_lots(
-                    invest_api_key=self.invest_api_key,
-                    instrument_id=self.instrument_id,
-                    account_id=self.account_id,
-                    operation=OperationType.Sell,
-                    expected_price=current_price
-                )
+            elif expected_return < -trading_config.sell_threshold and current_shares > 0:
+                revenue = current_shares * current_price * (1 - self.commission)
+                current_balance += revenue
+                current_shares = 0
+                total_trades += 1
 
-                if max_lots > 0:
-                    self.logger.info(f"Place sell order for {max_lots} lots")
-                    await self.broker.place_order(
-                        invest_api_key=self.invest_api_key,
-                        instrument_id=self.instrument_id,
-                        account_id=self.account_id,
-                        operation=OperationType.Sell,
-                        quantity=max_lots,
-                        expected_price=current_price
-                    )
+        final_portfolio_value = current_balance + (current_shares * self.candles[-1].close if current_shares > 0 else 0)
 
-            price_change_since_last_buy = (current_price - self.last_buy_price) / self.last_buy_price if self.last_buy_price is not None else None
-            if price_change_since_last_buy is not None and self.current_shares != 0:
-                if (
-                        self.trading_configuration.stop_loss is not None and
-                        price_change_since_last_buy < -self.trading_configuration.stop_loss
-                ) or (
-                        self.trading_configuration.take_profit is not None and
-                        price_change_since_last_buy > self.trading_configuration.take_profit
-                ):
-                    max_lots = await self.broker.get_max_lots(
-                        invest_api_key=self.invest_api_key,
-                        account_id=self.account_id,
-                        instrument_id=self.instrument_id,
-                        operation=OperationType.Sell,
-                        expected_price=current_price
-                    )
-                    if max_lots > 0:
-                        is_take_profit = self.trading_configuration.take_profit is not None and price_change_since_last_buy > self.trading_configuration.take_profit
-                        self.logger.warning(f"Portfolio value before take_profit/stop_loss: {await self.broker.get_portfolio_value(current_price)}")
-                        self.logger.warning(f"{'[TAKE_PROFIT]' if is_take_profit else '[STOP_LOSS]'} Place sell order for {max_lots} lots. Estimated loss/profit = {price_change_since_last_buy * self.current_shares * self.last_buy_price}; {price_change_since_last_buy = }, {self.current_shares = }, {self.last_buy_price = }")
-                        await self.broker.place_order(
-                            invest_api_key=self.invest_api_key,
-                            instrument_id=self.instrument_id,
-                            account_id=self.account_id,
-                            operation=OperationType.Sell,
-                            quantity=max_lots,
-                            expected_price=current_price
-                        )
-                        self.logger.warning(f"Portfolio value after take_profit/stop_loss: {await self.broker.get_portfolio_value(current_price)}")
+        return RunResult(
+            total_trades=total_trades,
+            profit=final_portfolio_value - self.initial_balance,
+            started_at=started_at,
+            finished_at=datetime.now()
+        )
 
-        except Exception as e:
-            self.logger.error(f"Error in trading cycle: {str(e)}")
-            traceback.print_exc()
+    async def perform_grid_search_backtesting(self) -> BatchRunResult:
+        """Start the grid search backtesting"""
+        if self.candles is None:
+            await self._load_all_candles()
 
+        if self.predictions is None:
+            await self._set_all_predictions()
 
-    async def start_trading(self):
-        """Start the continuous trading loop"""
-        self.logger.info("Starting trading bot...")
-        self.iterations = 0
+        for trading_params in self.trading_parameters:
+            self.logger.debug(
+                f"Testing parameters: "
+                f"buy_threshold={trading_params.buy_threshold:.3f}, "
+                f"sell_threshold={trading_params.sell_threshold:.3f}"
+            )
 
-        logging_interval = 60 * 6
-        async for candle in self.candle_source.generate_candles( #TODO: figure out why this triggers warning
-                instrument_id=self.instrument_id,
-                candle_interval=self.candle_interval,
-                preload_candles_count=self.lookback,
-                api_key=self.invest_api_key,
-        ):
-            try:
-                self.iterations += 1
-                self.logger.info(f"Iteration #{self.iterations}: candle: {candle}")
-                if candle is None:
-                    self.logger.warning("Received no candle from candle source! Skipping trading cycle. timestamp={datetime.now()}")
-                    continue
+            result = await self._simulate_trading_for_parameters(trading_params)
+            self.results_map[trading_params] = result
 
-                await self.trading_cycle(candle)
-                if self.iterations % logging_interval == 0:
-                    self.logger.info(f"Finished trading cycle: {self.iterations} iterations at {datetime.now()}")
-            except KeyboardInterrupt:
-                self.logger.info("\nGracefully shutting down trading bot...")
-                break
-            except asyncio.CancelledError:
-                self.logger.info("Trading bot stopped")
-                break
-            except Exception as e:
-                self.logger.error(f"Unexpected error: {str(e)}")
-                raise
-                #await asyncio.sleep(60)
+            self.logger.debug(f"Result: {result.total_trades} trades, profit: {result.profit:.2f}")
+
+        return BatchRunResult(results_map=self.results_map)
 
     @staticmethod
     def _timeframe_to_timedelta(timeframe: TimeFrameModel):
         match timeframe:
-            case TimeFrameModel.Unknown: raise ValueError(f"Unknown timeframe: {timeframe}")
-            case TimeFrameModel.OneMinute: return timedelta(minutes=1)
-            case TimeFrameModel.FiveMinutes: return timedelta(minutes=5)
-            case TimeFrameModel.ThirtyMinutes: return timedelta(minutes=30)
-            case TimeFrameModel.OneHour: return timedelta(hours=1)
-            case TimeFrameModel.OneDay: return timedelta(days=1)
+            case TimeFrameModel.Unknown:        raise ValueError(f"Unknown timeframe: {timeframe}")
+            case TimeFrameModel.OneMinute:      return timedelta(minutes=1)
+            case TimeFrameModel.FiveMinutes:    return timedelta(minutes=5)
+            case TimeFrameModel.ThirtyMinutes:  return timedelta(minutes=30)
+            case TimeFrameModel.OneHour:        return timedelta(hours=1)
+            case TimeFrameModel.OneDay:         return timedelta(days=1)
         raise ValueError(f"Unknown timeframe: {timeframe}")
+
+    @staticmethod
+    def _candle_interval_to_timeframe(candle_interval: CandleInterval) -> TimeFrameModel:
+        match candle_interval:
+            case CandleInterval.ONE_MINUTE:     return TimeFrameModel.OneMinute
+            case CandleInterval.FIVE_MINUTES:   return TimeFrameModel.FiveMinutes
+            case CandleInterval.THIRTY_MINUTES: return TimeFrameModel.ThirtyMinutes
+            case CandleInterval.ONE_HOUR:       return TimeFrameModel.OneHour
+            case CandleInterval.ONE_DAY:        return TimeFrameModel.OneDay
+        raise ValueError(f"Unknown candle_interval: {candle_interval}")

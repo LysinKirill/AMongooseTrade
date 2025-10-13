@@ -53,7 +53,7 @@ class GridSearchRecord:
             created_at=created_at,
             search_period_start=search_period_start,
             search_period_end=search_period_end,
-            status=status,
+            status=GridSearchStatus(status),
             model_id=model_id,
             started_by_user_id=started_by_user_id,
             min_buy_threshold=min_buy_threshold,

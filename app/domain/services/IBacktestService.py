@@ -59,3 +59,7 @@ class IBacktestService(ABC):
     @abstractmethod
     async def run_grid_search(self, grid_search_id: GridSearchId) -> None:
         pass
+
+    @abstractmethod
+    async def update_grid_search_status(self, grid_search_id: GridSearchId, status: GridSearchStatusModel) -> None:
+        pass

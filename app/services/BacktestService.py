@@ -7,7 +7,9 @@ from app.domain.exceptions.backtest.BacktestAlreadyQueuedException import Backte
 from app.domain.exceptions.backtest.BacktestNotFoundException import BacktestNotFoundException
 from app.domain.exceptions.backtest.BacktestResult import BacktestResult
 from app.domain.exceptions.backtest.GridSearchNotFoundException import GridSearchNotFoundException
-from app.domain.exceptions.backtest.InvalidStateTransitionException import InvalidStateTransitionException
+from app.domain.exceptions.backtest.InvalidBacktestStateTransitionException import InvalidBacktestStateTransitionException
+from app.domain.exceptions.backtest.InvalidGridSearchStateTransitionException import \
+    InvalidGridSearchStateTransitionException
 from app.domain.exceptions.model.ModelNotFoundException import ModelNotFoundException
 from app.domain.exceptions.user.UserNotFoundException import UserNotFoundException
 from app.domain.models.backtest import GridSearchId
@@ -28,7 +30,9 @@ from dataAccess.interfaces.IBacktestRepository import IBacktestRepository
 from dataAccess.interfaces.IGridSearchRepository import IGridSearchRepository
 from dataAccess.interfaces.IModelRepository import IModelRepository
 from dataAccess.interfaces.IUserRepository import IUserRepository
+from dataAccess.models.backtest.AddBacktestRequest import AddBacktestRequest
 from dataAccess.models.backtest.BacktestStatus import BacktestStatus
+from dataAccess.models.backtest.GridSerachStatus import GridSearchStatus
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
 from externalClients.TInvestApi.handlers.InstrumentsClient import InstrumentsClient
@@ -36,6 +40,7 @@ from ml.data.HistoryCandleGenerator import HistoryCandleGenerator
 from ml.data.PresetTradingWindowManager import PresetTradingWindowManager
 from ml.data.TestBroker import TestBroker
 from ml.dataAugmentation.Normalizer import Normalizer
+from ml.runner.BatchBacktestRunner import BatchBacktestRunner
 from ml.runner.StockTrader import StockTrader
 from ml.runner.configuration.TradingConfiguration import TradingConfiguration
 
@@ -122,7 +127,7 @@ class BacktestService(IBacktestService):
         model = await self.model_repository.get_model(backtest.model_info.id)
 
         if model is None:
-            raise ModelNotFoundException(backtest.model_info.id, "PostgreSQL model_executions table")
+            raise ModelNotFoundException(backtest.model_info.id, "PostgreSQL models table")
 
         invest_api_key = user_info.invest_api_key
         sell_signal = backtest.sell_threshold if backtest.sell_threshold is not None else ModelExecutionService.DEFAULT_SELL_SIGNAL
@@ -194,7 +199,11 @@ class BacktestService(IBacktestService):
 
 
         start_timestamp = datetime.now(timezone.utc)
-        await self.backtest_repository.update_backtest_status(backtest_id=backtest_id, status=BacktestStatus.RUNNING)
+        await self.backtest_repository.update_backtest_status(
+            backtest_id=backtest_id,
+            status=BacktestStatus.RUNNING,
+            started_at=start_timestamp,
+        )
         await test_trader.start_trading()
         end_timestamp = datetime.now(timezone.utc)
         final_portfolio_value = test_broker.portfolio_value
@@ -215,11 +224,11 @@ class BacktestService(IBacktestService):
         if db_backtest is None:
             raise BacktestNotFoundException(backtest_id, backtest_source="PostgreSQL backtest table")
 
-        source_status =BacktestMapper.get_domain_backtest_status(db_backtest.status)
-        is_source_final = BacktestService._is_final_status(source_status)
+        source_status = BacktestMapper.get_domain_backtest_status(db_backtest.status)
+        is_source_final = BacktestService._is_final_backtest_status(source_status)
 
         if is_source_final and source_status != status:
-            raise InvalidStateTransitionException(source_status, status)
+            raise InvalidBacktestStateTransitionException(source_status, status)
 
         started_at = datetime.now(timezone.utc) if (
                 db_backtest.status == BacktestStatus.PENDING and
@@ -270,10 +279,10 @@ class BacktestService(IBacktestService):
             model_id=model.id,
             started_by_user_id=user.id,
             min_buy_threshold=request.buy_thresholds.start,
-            max_buy_threshold=request.buy_thresholds.end,
+            max_buy_threshold=request.buy_thresholds.stop,
             buy_sample_count=request.buy_thresholds.number_of_points,
             min_sell_threshold=request.sell_thresholds.start,
-            max_sell_threshold=request.sell_thresholds.end,
+            max_sell_threshold=request.sell_thresholds.stop,
             sell_sample_count=request.sell_thresholds.number_of_points,
             initial_balance=request.initial_balance,
         )
@@ -294,8 +303,139 @@ class BacktestService(IBacktestService):
 
         return BacktestMapper.get_domain_grid_search(db_grid_search)
 
+    async def run_grid_search(self, grid_search_id: GridSearchId) -> None:
+        # TODO: add support for specifying commission
+        db_grid_search = await self.grid_search_repository.get_grid_search(grid_search_id)
+        if db_grid_search is None:
+            raise GridSearchNotFoundException(grid_search_id, "PostgreSQL backtest table")
+
+        grid_search = BacktestMapper.get_domain_grid_search(db_grid_search)
+        user_info = await self.user_repository.get_user_by_id(grid_search.started_by_user_id)
+        if user_info is None:
+            raise UserNotFoundException(user_id=grid_search_id, source="PostgreSQL user table")
+
+        model = await self.model_repository.get_model(grid_search.model_id)
+        if model is None:
+            raise ModelNotFoundException(grid_search.model_id, "PostgreSQL models table")
+
+        invest_api_key = user_info.invest_api_key
+
+        client_response_instruments = await self.instruments_client.get_instruments(
+            instrument_ids=[model.instrument_id],
+            api_key=invest_api_key,
+        )
+
+        if (
+                client_response_instruments is None or
+                len(client_response_instruments) != 1
+        ):
+            raise AmbiguousInstrumentException(
+                instrument_id=model.instrument_id,
+                instrument_source="T-invest instruments client",
+                ambiguity_reason="Expected exactly 1 instrument",
+            )
+
+        lot_size = client_response_instruments[0].lot
+
+        test_candle_source = HistoryCandleGenerator(
+            invest_api_key=invest_api_key,
+            start_timestamp=grid_search.period_from,
+            end_timestamp=grid_search.period_to,
+            instrument_id=model.instrument_id
+        )
+
+        # TODO: this may be significantly affecting the results of ALL backtests
+        test_trading_window_manager = PresetTradingWindowManager(
+            trading_windows=[(time(hour=7, minute=0, second=0, microsecond=0),
+                              time(hour=16, minute=50, second=0, microsecond=0))],
+        )
+
+        batch_backtest_runner = BatchBacktestRunner(
+            model_info=model,
+            invest_api_key=invest_api_key,
+            account_id=user_info.invest_account_id,
+            lot_size=lot_size,
+            trading_window_manager=test_trading_window_manager,
+            candle_source=test_candle_source,
+            buy_thresholds=grid_search.buy_thresholds,
+            sell_thresholds=grid_search.sell_thresholds,
+            initial_balance=grid_search.initial_balance,
+            # commission=, TODO: add support for commision
+        )
+
+        start_timestamp = datetime.now(timezone.utc)
+        await self.grid_search_repository.update_grid_search(
+            grid_search_id=grid_search_id,
+            status=GridSearchStatus.RUNNING,
+            started_at=start_timestamp,
+        )
+        batch_backtest_result = await batch_backtest_runner.perform_grid_search_backtesting()
+        await self.backtest_repository.add_backtests(
+            backtests=[AddBacktestRequest(
+                user_id=user_info.id,
+                model_id=grid_search.model_id,
+                status=BacktestStatus.COMPLETED,
+                profit=result.profit,
+                trades_count=result.total_trades,
+                initial_balance=grid_search.initial_balance,
+                created_at=grid_search.created_at,
+                buy_threshold=trading_params.buy_threshold,
+                sell_threshold=trading_params.sell_threshold,
+                started_at=result.started_at,
+                finished_at=result.finished_at,
+                test_period_start=grid_search.period_from,
+                test_period_end=grid_search.period_to,
+                final_balance=grid_search.initial_balance + result.profit, #TODO: either this is wrong or final_balance column should be removed
+                grid_search_id=grid_search_id,
+            ) for trading_params, result in batch_backtest_result.results_map.items()
+            ]
+        )
+
+        end_timestamp = datetime.now(timezone.utc)
+        #TODO: backtests update and grid search update are not transactional
+        await self.grid_search_repository.update_grid_search(
+            grid_search_id=grid_search_id,
+            status=GridSearchStatus.COMPLETED,
+            started_at=start_timestamp,
+            finished_at=end_timestamp
+        )
+
+    async def update_grid_search_status(self, grid_search_id: GridSearchId, status: GridSearchStatusModel) -> None:
+        db_grid_search = await self.grid_search_repository.get_grid_search(grid_search_id)
+        if db_grid_search is None:
+            raise GridSearchNotFoundException(grid_search_id, grid_search_source="PostgreSQL grid_searches table")
+
+        source_status = BacktestMapper.get_domain_grid_search_status(db_grid_search.status)
+        is_source_final = BacktestService._is_final_grid_search_status(source_status)
+
+        if is_source_final and source_status != status:
+            raise InvalidGridSearchStateTransitionException(source_status, status)
+
+        started_at = datetime.now(timezone.utc) if (
+                db_grid_search.status == GridSearchStatus.PENDING and
+                status == GridSearchStatusModel.RUNNING
+        ) else None
+
+        finished_at = datetime.now(timezone.utc) if (
+                db_grid_search.status == GridSearchStatus.RUNNING and
+                status == GridSearchStatusModel.COMPLETED
+        ) else None
+
+        await self.grid_search_repository.update_grid_search(
+            grid_search_id=grid_search_id,
+            status=BacktestMapper.get_db_grid_search_status(status),
+            started_at=started_at,
+            finished_at=finished_at
+        )
+
     @staticmethod
-    def _is_final_status(status: BacktestStatusModel) -> bool:
+    def _is_final_backtest_status(status: BacktestStatusModel) -> bool:
         return (status == BacktestStatus.COMPLETED or
                 status == BacktestStatus.FAILED or
                 status == BacktestStatus.CANCELLED)
+
+    @staticmethod
+    def _is_final_grid_search_status(status: GridSearchStatusModel) -> bool:
+        return (status == GridSearchStatusModel.COMPLETED or
+                status == GridSearchStatusModel.FAILED or
+                status == GridSearchStatusModel.CANCELLED)

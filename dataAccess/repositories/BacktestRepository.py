@@ -4,6 +4,7 @@ from pydapper.commands import CommandsAsync
 from app.domain.exceptions.backtest.BacktestResult import BacktestResult
 from dataAccess.interfaces.IBacktestRepository import IBacktestRepository
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
+from dataAccess.models.backtest.AddBacktestRequest import AddBacktestRequest
 from dataAccess.models.backtest.BacktestRecord import BacktestRecord
 from dataAccess.models.backtest.BacktestStatus import BacktestStatus
 
@@ -210,3 +211,122 @@ class BacktestRepository(IBacktestRepository):
                     "final_balance": backtest_result.final_balance
                 }
             )
+
+    async def create_backtest(
+            self,
+            user_id: int,
+            model_id: int,
+            allocated_amount: float,
+            from_: datetime,
+            to: datetime,
+            buy_threshold: float | None = None,
+            sell_threshold: float | None = None
+    ) -> int:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            backtest_id = await commands.execute_scalar_async(
+                '''
+                INSERT INTO backtests (
+                    user_id,
+                    model_id,
+                    test_period_start,
+                    test_period_end,
+                    status,
+                    initial_balance,
+                    buy_threshold,
+                    sell_threshold
+                )
+                VALUES
+                (
+                    ?user_id?,
+                    ?model_id?,
+                    ?test_period_start?,
+                    ?test_period_end?,
+                    ?status?,
+                    ?initial_balance?,
+                    ?buy_threshold?,
+                    ?sell_threshold?
+                )
+                RETURNING id;
+                ''',
+                param={
+                    "user_id": user_id,
+                    "model_id": model_id,
+                    "test_period_start": from_,
+                    "test_period_end": to,
+                    "status": BacktestStatus.PENDING.value,
+                    "initial_balance": allocated_amount,
+                    "buy_threshold": buy_threshold,
+                    "sell_threshold": sell_threshold,
+                }
+            )
+
+            return backtest_id
+
+
+    async def add_backtests(self, backtests: list[AddBacktestRequest]) -> list[int]:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            if not backtests:
+                return []
+
+            query = '''
+            INSERT INTO backtests (
+                user_id,
+                model_id,
+                status,
+                profit,
+                trades_count,
+                initial_balance,
+                created_at,
+                buy_threshold,
+                sell_threshold,
+                started_at,
+                finished_at,
+                test_period_start,
+                test_period_end,
+                final_balance
+            )
+            SELECT 
+                unnest($1::integer[]),
+                unnest($2::integer[]),
+                unnest($3::text[]),
+                unnest($4::float[]),
+                unnest($5::integer[]),
+                unnest($6::float[]),
+                unnest($7::timestamp[]),
+                unnest($8::float[]),
+                unnest($9::float[]),
+                unnest($10::timestamp[]),
+                unnest($11::timestamp[]),
+                unnest($12::timestamp[]),
+                unnest($13::timestamp[]),
+                unnest($14::float[])
+            RETURNING id;
+            '''
+
+            arrays = [
+                [bt.user_id for bt in backtests],
+                [bt.model_id for bt in backtests],
+                [bt.status.value for bt in backtests],
+                [bt.profit for bt in backtests],
+                [bt.trades_count for bt in backtests],
+                [bt.initial_balance for bt in backtests],
+                [bt.created_at for bt in backtests],
+                [bt.buy_threshold for bt in backtests],
+                [bt.sell_threshold for bt in backtests],
+                [bt.started_at for bt in backtests],
+                [bt.finished_at for bt in backtests],
+                [bt.test_period_start for bt in backtests],
+                [bt.test_period_end for bt in backtests],
+                [bt.final_balance for bt in backtests],
+            ]
+
+            try:
+                result = await commands.query_(query, param=arrays)
+                return [row['id'] for row in result] if result else []
+            except Exception as e:
+                self.logger.error(f"Error in batch backtest insert: {str(e)}")
+                raise

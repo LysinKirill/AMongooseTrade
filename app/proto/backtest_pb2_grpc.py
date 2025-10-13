@@ -60,6 +60,16 @@ class BacktestServiceStub(object):
                 request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
                 response_deserializer=backtest__pb2.GetAllUserBacktestsResponse.FromString,
                 _registered_method=True)
+        self.StartGridSearch = channel.unary_unary(
+                '/backtest.BacktestService/StartGridSearch',
+                request_serializer=backtest__pb2.StartGridSearchRequest.SerializeToString,
+                response_deserializer=backtest__pb2.StartGridSearchResponse.FromString,
+                _registered_method=True)
+        self.GetGridSearch = channel.unary_unary(
+                '/backtest.BacktestService/GetGridSearch',
+                request_serializer=backtest__pb2.GetGridSearchRequest.SerializeToString,
+                response_deserializer=backtest__pb2.GetGridSearchResponse.FromString,
+                _registered_method=True)
 
 
 class BacktestServiceServicer(object):
@@ -95,6 +105,18 @@ class BacktestServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def StartGridSearch(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetGridSearch(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_BacktestServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -122,6 +144,16 @@ def add_BacktestServiceServicer_to_server(servicer, server):
                     servicer.GetAllUserBacktests,
                     request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                     response_serializer=backtest__pb2.GetAllUserBacktestsResponse.SerializeToString,
+            ),
+            'StartGridSearch': grpc.unary_unary_rpc_method_handler(
+                    servicer.StartGridSearch,
+                    request_deserializer=backtest__pb2.StartGridSearchRequest.FromString,
+                    response_serializer=backtest__pb2.StartGridSearchResponse.SerializeToString,
+            ),
+            'GetGridSearch': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetGridSearch,
+                    request_deserializer=backtest__pb2.GetGridSearchRequest.FromString,
+                    response_serializer=backtest__pb2.GetGridSearchResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -259,6 +291,60 @@ class BacktestService(object):
             '/backtest.BacktestService/GetAllUserBacktests',
             google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
             backtest__pb2.GetAllUserBacktestsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def StartGridSearch(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/backtest.BacktestService/StartGridSearch',
+            backtest__pb2.StartGridSearchRequest.SerializeToString,
+            backtest__pb2.StartGridSearchResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetGridSearch(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/backtest.BacktestService/GetGridSearch',
+            backtest__pb2.GetGridSearchRequest.SerializeToString,
+            backtest__pb2.GetGridSearchResponse.FromString,
             options,
             channel_credentials,
             insecure,

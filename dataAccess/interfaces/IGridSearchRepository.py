@@ -34,9 +34,8 @@ class IGridSearchRepository(ABC):
     @abstractmethod
     async def update_grid_search(
         self,
-        backtest_id: int,
+        grid_search_id: int,
         status: GridSearchStatus,
-        best_backtest_id: int | None = None,
         started_at: datetime | None = None,
         finished_at:datetime | None = None
     ) -> bool:

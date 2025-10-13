@@ -12,7 +12,7 @@ class GridSearchRepository(IGridSearchRepository):
     def __init__(self, connection_provider: IPgConnectionProvider):
         self.connection_provider = connection_provider
 
-    #TODO: res_backtest.final_balance as best_final_portfolio_value i don't think this works as intended. Maybe it does not represent the whole portfolio value?
+    #TODO: best_bt.final_balance as best_final_portfolio_value i don't think this works as intended. Maybe it does not represent the whole portfolio value?
     GRID_SEARCH_FIELDS_FOR_SELECT = '''
         gs.id,
         gs.created_at,
@@ -30,9 +30,9 @@ class GridSearchRepository(IGridSearchRepository):
         gs.initial_balance,
         gs.started_at,
         gs.finished_at,
-        res_backtest.buy_threshold as best_buy_threshold,
-        res_backtest.sell_threshold as best_sell_threshold,
-        res_backtest.final_balance as best_final_portfolio_value        
+        best_bt.buy_threshold as best_buy_threshold,
+        best_bt.sell_threshold as best_sell_threshold,
+        best_bt.final_balance as best_final_portfolio_value        
     '''
 
     async def create_grid_search(
@@ -115,8 +115,13 @@ class GridSearchRepository(IGridSearchRepository):
                 SELECT
                 {GridSearchRepository.GRID_SEARCH_FIELDS_FOR_SELECT}
                 FROM grid_searches gs
-                LEFT JOIN backtests res_backtest
-                ON gs.best_backtest_id = res_backtest.id
+                LEFT JOIN backtests best_bt ON best_bt.id = (
+                    SELECT id 
+                    FROM backtests 
+                    WHERE grid_search_id = gs.id 
+                    ORDER BY profit DESC 
+                    LIMIT 1
+                )
                 WHERE gs.id = ?grid_search_id?
                 LIMIT 1;
                 ''',
@@ -136,8 +141,8 @@ class GridSearchRepository(IGridSearchRepository):
                 SELECT
                 {GridSearchRepository.GRID_SEARCH_FIELDS_FOR_SELECT}
                 FROM grid_searches gs
-                LEFT JOIN backtests res_backtest
-                ON gs.best_backtest_id = res_backtest.id
+                LEFT JOIN backtests best_bt
+                ON gs.best_backtest_id = best_bt.id
                 WHERE gs.status = ?status?
                 ORDER BY gs.created_at ASC
                 LIMIT 1;
@@ -151,9 +156,8 @@ class GridSearchRepository(IGridSearchRepository):
 
     async def update_grid_search(
             self,
-            backtest_id: int,
+            grid_search_id: int,
             status: GridSearchStatus,
-            best_backtest_id: int | None = None,
             started_at: datetime | None = None,
             finished_at: datetime | None = None
     ) -> bool:
@@ -166,16 +170,14 @@ class GridSearchRepository(IGridSearchRepository):
                 SET 
                     status = ?status?,
                     started_at = COALESCE(?started_at?, gs.started_at),
-                    finished_at = COALESCE(?finished_at?, gs.finished_at),
-                    best_backtest_id = COALESCE(?best_backtest_id?, gs.best_backtest_id)
-                WHERE gs.id = ?backtest_id?
+                    finished_at = COALESCE(?finished_at?, gs.finished_at)
+                WHERE gs.id = ?grid_search_id?
                 ''',
                 param={
-                    "backtest_id": backtest_id,
+                    "grid_search_id": grid_search_id,
                     "status": status.value,
                     "started_at": started_at,
                     "finished_at": finished_at,
-                    "best_backtest_id": best_backtest_id,
                 }
             )
 

@@ -1,5 +1,6 @@
 import logging
 import asyncio
+import traceback
 from typing import Optional
 from app.domain.models.backtest.GridSearchStatusModel import GridSearchStatusModel
 from app.domain.services.IBacktestService import IBacktestService
@@ -89,5 +90,6 @@ class GridSearchWorker(BackgroundWorker):
             await self.backtest_service.update_grid_search_status(grid_search_id, GridSearchStatusModel.CANCELLED)
             raise
         except Exception as e:
-            logger.error(f"Error running grid search with id: {grid_search_id}: {str(e)}")
+            logger.error(f"Error running grid search with id: {grid_search_id}: {str(e)}"
+                         f"Stack trace: {traceback.format_exc()}")
             await self.backtest_service.update_grid_search_status(grid_search_id, GridSearchStatusModel.FAILED)
