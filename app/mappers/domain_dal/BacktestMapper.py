@@ -30,12 +30,12 @@ class BacktestMapper:
             started_by_user_id=db_grid_search.started_by_user_id,
             buy_thresholds=FloatIntervalModel(
                 start=db_grid_search.min_buy_threshold,
-                end=db_grid_search.max_buy_threshold,
+                stop=db_grid_search.max_buy_threshold,
                 number_of_points=db_grid_search.buy_sample_count
             ),
             sell_thresholds=FloatIntervalModel(
                 start=db_grid_search.min_sell_threshold,
-                end=db_grid_search.max_sell_threshold,
+                stop=db_grid_search.max_sell_threshold,
                 number_of_points=db_grid_search.sell_sample_count
             ),
             initial_balance=db_grid_search.initial_balance,

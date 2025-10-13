@@ -29,6 +29,7 @@ from app.services.UserService import UserService
 from app.services.ClaimValuesService import ClaimValuesService
 from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
 from app.workers.BacktestExecutionWorker import BacktestExecutionWorker
+from app.workers.GridSearchWorker import GridSearchWorker
 from app.workers.ModelExecutionWorker import ModelExecutionWorker
 from app.workers.TrainingSessionWorker import TrainingSessionWorker
 from dataAccess.repositories.BacktestRepository import BacktestRepository
@@ -264,6 +265,12 @@ class Container(containers.DeclarativeContainer):
 
     backtest_execution_worker = providers.Factory(
         BacktestExecutionWorker,
+        backtest_service=backtest_service,
+        interval_seconds=60
+    )
+
+    grid_search_worker = providers.Factory(
+        GridSearchWorker,
         backtest_service=backtest_service,
         interval_seconds=60
     )

@@ -15,7 +15,7 @@ from app.domain.services.IBacktestService import IBacktestService
 from app.domain.services.IClaimValuesService import IClaimValuesService
 from app.infrastructure.JwtAuthorizationDecorator import jwt_authorization
 from app.infrastructure.RequestResponseLogging import request_response_logging
-from app.proto import backtest_pb2, backtest_pb2_grpc
+from app.proto import backtest_pb2, backtest_pb2_grpc, model_pb2
 
 
 class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
@@ -90,12 +90,12 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
             model_id=request.model_id,
             from_=request.from_.ToDatetime(),
             to=request.to.ToDatetime(),
-            buy_thresholds=BacktestGrpcService._get_grpc_backtest_status(request.buy_thresholds),
-            sell_thresholds=BacktestGrpcService._get_grpc_backtest_status(request.sell_thresholds),
+            buy_thresholds=BacktestGrpcService._get_domain_float_interval(request.buy_thresholds),
+            sell_thresholds=BacktestGrpcService._get_domain_float_interval(request.sell_thresholds),
             initial_balance=request.initial_balance,
         )
-        started_grid_search_id = await self.backtest_service.enqueue_grid_search(start_grid_search_request)
-        return backtest_pb2.StartGridSearchResponse(grid_search_id=started_grid_search_id)
+        start_result = await self.backtest_service.enqueue_grid_search(start_grid_search_request)
+        return backtest_pb2.StartGridSearchResponse(grid_search_id=start_result.grid_search_id)
 
     @exception_handler
     @request_response_logging()
@@ -143,7 +143,7 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
     def _get_domain_float_interval(grpc_range: backtest_pb2.Range) -> FloatIntervalModel:
         return FloatIntervalModel(
             start=grpc_range.start,
-            end=grpc_range.end,
+            stop=grpc_range.stop,
             number_of_points=grpc_range.number_of_points,
         )
 
@@ -151,7 +151,7 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
     def _get_grpc_float_range(float_interval: FloatIntervalModel) -> backtest_pb2.Range:
         return backtest_pb2.Range(
             start=float_interval.start,
-            stop=float_interval.end,
+            stop=float_interval.stop,
             number_of_points=float_interval.number_of_points,
         )
 
@@ -205,12 +205,12 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
         )
 
     @staticmethod
-    def _get_domain_training_session_status(training_status: backtest_pb2.TrainingSessionStatus) -> TrainingSessionStatusModel:
+    def _get_domain_training_session_status(training_status: model_pb2.TrainingSessionStatus) -> TrainingSessionStatusModel:
         match training_status:
-            case backtest_pb2.TrainingSessionStatus.TrainingSessionStatus_Pending:     return TrainingSessionStatusModel.PENDING
-            case backtest_pb2.TrainingSessionStatus.TrainingSessionStatus_Running:     return TrainingSessionStatusModel.RUNNING
-            case backtest_pb2.TrainingSessionStatus.TrainingSessionStatus_Failed:      return TrainingSessionStatusModel.FAILED
-            case backtest_pb2.TrainingSessionStatus.TrainingSessionStatus_Completed:   return TrainingSessionStatusModel.COMPLETED
-            case backtest_pb2.TrainingSessionStatus.TrainingSessionStatus_Cancelled:   return TrainingSessionStatusModel.CANCELLED
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Pending:     return TrainingSessionStatusModel.PENDING
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Running:     return TrainingSessionStatusModel.RUNNING
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Failed:      return TrainingSessionStatusModel.FAILED
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Completed:   return TrainingSessionStatusModel.COMPLETED
+            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Cancelled:   return TrainingSessionStatusModel.CANCELLED
         raise ValueError(f"Training session status {training_status} is not supported")
 
