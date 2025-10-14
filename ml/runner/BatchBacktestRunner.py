@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -142,6 +143,11 @@ class BatchBacktestRunner:
         started_at = datetime.now()
 
         for i in range(self.lookback, len(self.candles)):
+            if i % 1000 == 0:
+                #yields control every 1000 iterations so that CPU-bound task does not overwhelm execution
+                #i've performed a couple of tests: the effect of this yielding on a backtest execution time is negligible
+                #TODO: come up with a better approach for parallelization in background workers
+                await asyncio.sleep(0)
             current_candle = self.candles[i]
 
             if len(candle_history) != 0:

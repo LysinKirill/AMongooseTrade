@@ -40,8 +40,8 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
                 from_=request.from_.ToDatetime(),
                 to=request.to.ToDatetime(),
                 initial_balance=request.initial_balance,
-                buy_threshold=request.buy_threshold.value if request.HasField("buy_threshold") else None,
-                sell_threshold=request.sell_threshold.value if request.HasField("sell_threshold") else None,
+                buy_threshold=request.buy_threshold,
+                sell_threshold=request.sell_threshold,
             )
         )
 

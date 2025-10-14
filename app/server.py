@@ -266,13 +266,13 @@ class Container(containers.DeclarativeContainer):
     backtest_execution_worker = providers.Factory(
         BacktestExecutionWorker,
         backtest_service=backtest_service,
-        interval_seconds=60
+        interval_seconds=15
     )
 
     grid_search_worker = providers.Factory(
         GridSearchWorker,
         backtest_service=backtest_service,
-        interval_seconds=60
+        interval_seconds=15
     )
 
     training_session_worker = providers.Factory(

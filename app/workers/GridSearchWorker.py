@@ -13,7 +13,7 @@ class GridSearchWorker(BackgroundWorker):
     def __init__(
             self,
             backtest_service: IBacktestService,
-            interval_seconds: int = 60
+            interval_seconds: int = 15
     ):
         super().__init__(interval_seconds)
         self.backtest_service = backtest_service
