@@ -72,8 +72,8 @@ class BatchBacktestRunner:
         self.candles: list[CandleModel] | None = None
         self.predictions: np.ndarray | None = None
         self.scaler = Normalizer(
-            mins=self.model_config.normalizer_mins,
-            maxs=self.model_config.normalizer_maxs,
+            mins=np.array(self.model_config.normalizer_mins, dtype=np.float32),
+            maxs=np.array(self.model_config.normalizer_maxs, dtype=np.float32),
         )
 
         self.trading_parameters = [

@@ -360,7 +360,7 @@ class BacktestService(IBacktestService):
             buy_thresholds=grid_search.buy_thresholds,
             sell_thresholds=grid_search.sell_thresholds,
             initial_balance=grid_search.initial_balance,
-            # commission=, TODO: add support for commision
+            # commission=, TODO: add support for commission
         )
 
         start_timestamp = datetime.now(timezone.utc)

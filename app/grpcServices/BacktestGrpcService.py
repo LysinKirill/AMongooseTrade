@@ -1,3 +1,4 @@
+import google
 from google.protobuf import empty_pb2
 
 from app.debug.ExceptionHandler import exception_handler
@@ -40,7 +41,7 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
                 to=request.to.ToDatetime(),
                 initial_balance=request.initial_balance,
                 buy_threshold=request.buy_threshold.value if request.HasField("buy_threshold") else None,
-                sell_threshold=request.sell_threshold if request.HasField("sell_threshold") else None,
+                sell_threshold=request.sell_threshold.value if request.HasField("sell_threshold") else None,
             )
         )
 
@@ -126,7 +127,7 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
         return backtest_pb2.GridSearchResult(
             best_buy_threshold=domain_grid_search_result.best_buy_threshold,
             best_sell_threshold=domain_grid_search_result.best_sell_threshold,
-            final_portfolio_value=domain_grid_search_result.final_portfolio_value,
+            profit=domain_grid_search_result.profit,
         )
 
     @staticmethod
@@ -156,7 +157,7 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
         )
 
     @staticmethod
-    def _get_grpc_backtest_status(domain_backtest_status: BacktestStatusModel):
+    def _get_grpc_backtest_status(domain_backtest_status: BacktestStatusModel) -> backtest_pb2.BacktestStatus:
         match domain_backtest_status:
             case BacktestStatusModel.UNKNOWN:   return backtest_pb2.BacktestStatus.BacktestStatus_Unknown
             case BacktestStatusModel.PENDING:   return backtest_pb2.BacktestStatus.BacktestStatus_Pending
@@ -164,18 +165,17 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
             case BacktestStatusModel.RUNNING:   return backtest_pb2.BacktestStatus.BacktestStatus_Running
             case BacktestStatusModel.COMPLETED: return backtest_pb2.BacktestStatus.BacktestStatus_Completed
             case BacktestStatusModel.CANCELLED: return backtest_pb2.BacktestStatus.BacktestStatus_Cancelled
-
         return backtest_pb2.BacktestStatus.BacktestStatus_Unknown
 
     @staticmethod
-    def _get_grpc_user(domain_user: UserInfoModel):
+    def _get_grpc_user(domain_user: UserInfoModel) -> backtest_pb2.UserInfo:
         return backtest_pb2.UserInfo(
             id=domain_user.id,
             email=domain_user.email,
         )
 
     @staticmethod
-    def _get_grpc_backtest(domain_backtest: BacktestModel):
+    def _get_grpc_backtest(domain_backtest: BacktestModel) -> backtest_pb2.BacktestInfo:
         return backtest_pb2.BacktestInfo(
             backtest_id=domain_backtest.id,
             user_info=BacktestGrpcService._get_grpc_user(domain_backtest.user_info),
@@ -195,7 +195,7 @@ class BacktestGrpcService(backtest_pb2_grpc.BacktestServiceServicer):
         )
 
     @staticmethod
-    def _get_grpc_model_info(domain_model: ShortModelInfoModel):
+    def _get_grpc_model_info(domain_model: ShortModelInfoModel) -> backtest_pb2.ShortModelInfo:
         return backtest_pb2.ShortModelInfo(
             id=domain_model.id,
             instrument_id=domain_model.instrument_id,

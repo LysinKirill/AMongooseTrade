@@ -47,7 +47,7 @@ class BacktestMapper:
         return GridSearchResultModel(
             best_buy_threshold=db_grid_search_result.best_buy_threshold,
             best_sell_threshold=db_grid_search_result.best_sell_threshold,
-            final_portfolio_value=db_grid_search_result.final_portfolio_value
+            profit=db_grid_search_result.best_profit
         )
 
 

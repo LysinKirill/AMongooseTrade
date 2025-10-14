@@ -52,9 +52,9 @@ message GetGridSearchResponse {
 }
 
 message GridSearchResult {
-  float best_buy_threshold = 3;
-  float best_sell_threshold = 4;
-  float final_portfolio_value = 5;
+  float best_buy_threshold = 1;
+  float best_sell_threshold = 2;
+  float profit = 3;
 }
 
 message StartGridSearchRequest {
@@ -97,8 +97,8 @@ message BacktestInfo {
   double final_balance = 11;
   google.protobuf.Timestamp created_at = 12;
   ShortModelInfo model_info = 13;
-  google.protobuf.DoubleValue buy_threshold = 14;
-  google.protobuf.DoubleValue sell_threshold = 15;
+  float buy_threshold = 14;
+  float sell_threshold = 15;
 }
 
 message GetAllUserBacktestsResponse {
@@ -110,8 +110,8 @@ message StartBacktestRequest {
   google.protobuf.Timestamp from_ = 2;
   google.protobuf.Timestamp to = 3;
   double initial_balance = 4;
-  google.protobuf.DoubleValue buy_threshold = 5;
-  google.protobuf.DoubleValue sell_threshold = 6;
+  float buy_threshold = 5;
+  float sell_threshold = 6;
 }
 
 message StartBacktestResponse {

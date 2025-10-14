@@ -32,7 +32,7 @@ class GridSearchRepository(IGridSearchRepository):
         gs.finished_at,
         best_bt.buy_threshold as best_buy_threshold,
         best_bt.sell_threshold as best_sell_threshold,
-        best_bt.final_balance as best_final_portfolio_value        
+        best_bt.profit as best_profit        
     '''
 
     async def create_grid_search(

@@ -46,7 +46,7 @@ class GridSearchRecord:
             finished_at: datetime,
             best_buy_threshold: float,
             best_sell_threshold: float,
-            best_final_portfolio_value: float
+            best_profit: float
     ):
         return cls(
             id=id,
@@ -62,12 +62,12 @@ class GridSearchRecord:
             min_sell_threshold=min_sell_threshold,
             max_sell_threshold=max_sell_threshold,
             sell_sample_count=sell_sample_count,
-            initial_balance=initial_balance,
+            initial_balance=float(initial_balance),
             started_at=started_at,
             finished_at=finished_at,
             result=GridSearchResultRecord(
                 best_buy_threshold=best_buy_threshold,
                 best_sell_threshold=best_sell_threshold,
-                final_portfolio_value=best_final_portfolio_value
+                best_profit=best_profit
             ),
         )

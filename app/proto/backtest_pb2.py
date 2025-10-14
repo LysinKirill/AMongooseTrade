@@ -27,17 +27,17 @@ from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 from google.protobuf import wrappers_pb2 as google_dot_protobuf_dot_wrappers__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0e\x62\x61\x63ktest.proto\x12\x08\x62\x61\x63ktest\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1egoogle/protobuf/wrappers.proto\">\n\x05Range\x12\r\n\x05start\x18\x01 \x01(\x02\x12\x0c\n\x04stop\x18\x02 \x01(\x02\x12\x18\n\x10number_of_points\x18\x03 \x01(\x05\".\n\x14GetGridSearchRequest\x12\x16\n\x0egrid_search_id\x18\x01 \x01(\x03\"\xf6\x03\n\x15GetGridSearchResponse\x12\x16\n\x0egrid_search_id\x18\x01 \x01(\x03\x12\x10\n\x08model_id\x18\x02 \x01(\x03\x12*\n\x06status\x18\x03 \x01(\x0e\x32\x1a.backtest.GridSearchStatus\x12*\n\x06result\x18\x04 \x01(\x0b\x32\x1a.backtest.GridSearchResult\x12.\n\ncreated_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12.\n\nstarted_at\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0b\x66inished_at\x18\x07 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0bperiod_from\x18\x08 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12-\n\tperiod_to\x18\t \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\'\n\x0e\x62uy_thresholds\x18\n \x01(\x0b\x32\x0f.backtest.Range\x12(\n\x0fsell_thresholds\x18\x0b \x01(\x0b\x32\x0f.backtest.Range\x12\x17\n\x0finitial_balance\x18\x0c \x01(\x02\"j\n\x10GridSearchResult\x12\x1a\n\x12\x62\x65st_buy_threshold\x18\x03 \x01(\x02\x12\x1b\n\x13\x62\x65st_sell_threshold\x18\x04 \x01(\x02\x12\x1d\n\x15\x66inal_portfolio_value\x18\x05 \x01(\x02\"\xe9\x01\n\x16StartGridSearchRequest\x12\x10\n\x08model_id\x18\x01 \x01(\x03\x12)\n\x05\x66rom_\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\'\n\x0e\x62uy_thresholds\x18\x04 \x01(\x0b\x32\x0f.backtest.Range\x12(\n\x0fsell_thresholds\x18\x05 \x01(\x0b\x32\x0f.backtest.Range\x12\x17\n\x0finitial_balance\x18\x06 \x01(\x02\"1\n\x17StartGridSearchResponse\x12\x16\n\x0egrid_search_id\x18\x01 \x01(\x03\",\n\x15\x43\x61ncelBacktestRequest\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\")\n\x12GetBacktestRequest\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\"%\n\x08UserInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\r\n\x05\x65mail\x18\x02 \x01(\t\"\xe0\x04\n\x0c\x42\x61\x63ktestInfo\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\x12%\n\tuser_info\x18\x02 \x01(\x0b\x32\x12.backtest.UserInfo\x12.\n\nstarted_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0b\x66inished_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x35\n\x11test_period_start\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x33\n\x0ftest_period_end\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12(\n\x06status\x18\x07 \x01(\x0e\x32\x18.backtest.BacktestStatus\x12\x0e\n\x06profit\x18\x08 \x01(\x01\x12\x14\n\x0ctrades_count\x18\t \x01(\x05\x12\x17\n\x0finitial_balance\x18\n \x01(\x01\x12\x15\n\rfinal_balance\x18\x0b \x01(\x01\x12.\n\ncreated_at\x18\x0c \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12,\n\nmodel_info\x18\r \x01(\x0b\x32\x18.backtest.ShortModelInfo\x12\x33\n\rbuy_threshold\x18\x0e \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\x12\x34\n\x0esell_threshold\x18\x0f \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\"H\n\x1bGetAllUserBacktestsResponse\x12)\n\tbacktests\x18\x01 \x03(\x0b\x32\x16.backtest.BacktestInfo\"\xff\x01\n\x14StartBacktestRequest\x12\x10\n\x08model_id\x18\x01 \x01(\x03\x12)\n\x05\x66rom_\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x17\n\x0finitial_balance\x18\x04 \x01(\x01\x12\x33\n\rbuy_threshold\x18\x05 \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\x12\x34\n\x0esell_threshold\x18\x06 \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\",\n\x15StartBacktestResponse\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\"E\n\x19GetBacktestStatusResponse\x12(\n\x06status\x18\x01 \x01(\x0e\x32\x18.backtest.BacktestStatus\"/\n\x18GetBacktestStatusRequest\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\"\x7f\n\x0eShortModelInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\x15\n\rinstrument_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x0c\n\x04type\x18\x04 \x01(\t\x12.\n\ncreated_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp*\xc9\x01\n\x10GridSearchStatus\x12\x1c\n\x18GridSearchStatus_Unknown\x10\x00\x12\x1c\n\x18GridSearchStatus_Pending\x10\x01\x12\x1c\n\x18GridSearchStatus_Running\x10\x02\x12\x1b\n\x17GridSearchStatus_Failed\x10\x03\x12\x1e\n\x1aGridSearchStatus_Completed\x10\x04\x12\x1e\n\x1aGridSearchStatus_Cancelled\x10\x05*\xbb\x01\n\x0e\x42\x61\x63ktestStatus\x12\x1a\n\x16\x42\x61\x63ktestStatus_Unknown\x10\x00\x12\x1a\n\x16\x42\x61\x63ktestStatus_Pending\x10\x01\x12\x1a\n\x16\x42\x61\x63ktestStatus_Running\x10\x02\x12\x1c\n\x18\x42\x61\x63ktestStatus_Completed\x10\x03\x12\x19\n\x15\x42\x61\x63ktestStatus_Failed\x10\x04\x12\x1c\n\x18\x42\x61\x63ktestStatus_Cancelled\x10\x05\x32\xdf\x04\n\x0f\x42\x61\x63ktestService\x12R\n\rStartBacktest\x12\x1e.backtest.StartBacktestRequest\x1a\x1f.backtest.StartBacktestResponse\"\x00\x12^\n\x11GetBacktestStatus\x12\".backtest.GetBacktestStatusRequest\x1a#.backtest.GetBacktestStatusResponse\"\x00\x12\x45\n\x0bGetBacktest\x12\x1c.backtest.GetBacktestRequest\x1a\x16.backtest.BacktestInfo\"\x00\x12K\n\x0e\x43\x61ncelBacktest\x12\x1f.backtest.CancelBacktestRequest\x1a\x16.google.protobuf.Empty\"\x00\x12V\n\x13GetAllUserBacktests\x12\x16.google.protobuf.Empty\x1a%.backtest.GetAllUserBacktestsResponse\"\x00\x12X\n\x0fStartGridSearch\x12 .backtest.StartGridSearchRequest\x1a!.backtest.StartGridSearchResponse\"\x00\x12R\n\rGetGridSearch\x12\x1e.backtest.GetGridSearchRequest\x1a\x1f.backtest.GetGridSearchResponse\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0e\x62\x61\x63ktest.proto\x12\x08\x62\x61\x63ktest\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1egoogle/protobuf/wrappers.proto\">\n\x05Range\x12\r\n\x05start\x18\x01 \x01(\x02\x12\x0c\n\x04stop\x18\x02 \x01(\x02\x12\x18\n\x10number_of_points\x18\x03 \x01(\x05\".\n\x14GetGridSearchRequest\x12\x16\n\x0egrid_search_id\x18\x01 \x01(\x03\"\xf6\x03\n\x15GetGridSearchResponse\x12\x16\n\x0egrid_search_id\x18\x01 \x01(\x03\x12\x10\n\x08model_id\x18\x02 \x01(\x03\x12*\n\x06status\x18\x03 \x01(\x0e\x32\x1a.backtest.GridSearchStatus\x12*\n\x06result\x18\x04 \x01(\x0b\x32\x1a.backtest.GridSearchResult\x12.\n\ncreated_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12.\n\nstarted_at\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0b\x66inished_at\x18\x07 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0bperiod_from\x18\x08 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12-\n\tperiod_to\x18\t \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\'\n\x0e\x62uy_thresholds\x18\n \x01(\x0b\x32\x0f.backtest.Range\x12(\n\x0fsell_thresholds\x18\x0b \x01(\x0b\x32\x0f.backtest.Range\x12\x17\n\x0finitial_balance\x18\x0c \x01(\x02\"[\n\x10GridSearchResult\x12\x1a\n\x12\x62\x65st_buy_threshold\x18\x01 \x01(\x02\x12\x1b\n\x13\x62\x65st_sell_threshold\x18\x02 \x01(\x02\x12\x0e\n\x06profit\x18\x03 \x01(\x02\"\xe9\x01\n\x16StartGridSearchRequest\x12\x10\n\x08model_id\x18\x01 \x01(\x03\x12)\n\x05\x66rom_\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\'\n\x0e\x62uy_thresholds\x18\x04 \x01(\x0b\x32\x0f.backtest.Range\x12(\n\x0fsell_thresholds\x18\x05 \x01(\x0b\x32\x0f.backtest.Range\x12\x17\n\x0finitial_balance\x18\x06 \x01(\x02\"1\n\x17StartGridSearchResponse\x12\x16\n\x0egrid_search_id\x18\x01 \x01(\x03\",\n\x15\x43\x61ncelBacktestRequest\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\")\n\x12GetBacktestRequest\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\"%\n\x08UserInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\r\n\x05\x65mail\x18\x02 \x01(\t\"\xa4\x04\n\x0c\x42\x61\x63ktestInfo\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\x12%\n\tuser_info\x18\x02 \x01(\x0b\x32\x12.backtest.UserInfo\x12.\n\nstarted_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12/\n\x0b\x66inished_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x35\n\x11test_period_start\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x33\n\x0ftest_period_end\x18\x06 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12(\n\x06status\x18\x07 \x01(\x0e\x32\x18.backtest.BacktestStatus\x12\x0e\n\x06profit\x18\x08 \x01(\x01\x12\x14\n\x0ctrades_count\x18\t \x01(\x05\x12\x17\n\x0finitial_balance\x18\n \x01(\x01\x12\x15\n\rfinal_balance\x18\x0b \x01(\x01\x12.\n\ncreated_at\x18\x0c \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12,\n\nmodel_info\x18\r \x01(\x0b\x32\x18.backtest.ShortModelInfo\x12\x15\n\rbuy_threshold\x18\x0e \x01(\x02\x12\x16\n\x0esell_threshold\x18\x0f \x01(\x02\"H\n\x1bGetAllUserBacktestsResponse\x12)\n\tbacktests\x18\x01 \x03(\x0b\x32\x16.backtest.BacktestInfo\"\xc3\x01\n\x14StartBacktestRequest\x12\x10\n\x08model_id\x18\x01 \x01(\x03\x12)\n\x05\x66rom_\x18\x02 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12&\n\x02to\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.Timestamp\x12\x17\n\x0finitial_balance\x18\x04 \x01(\x01\x12\x15\n\rbuy_threshold\x18\x05 \x01(\x02\x12\x16\n\x0esell_threshold\x18\x06 \x01(\x02\",\n\x15StartBacktestResponse\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\"E\n\x19GetBacktestStatusResponse\x12(\n\x06status\x18\x01 \x01(\x0e\x32\x18.backtest.BacktestStatus\"/\n\x18GetBacktestStatusRequest\x12\x13\n\x0b\x62\x61\x63ktest_id\x18\x01 \x01(\x03\"\x7f\n\x0eShortModelInfo\x12\n\n\x02id\x18\x01 \x01(\x03\x12\x15\n\rinstrument_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x0c\n\x04type\x18\x04 \x01(\t\x12.\n\ncreated_at\x18\x05 \x01(\x0b\x32\x1a.google.protobuf.Timestamp*\xc9\x01\n\x10GridSearchStatus\x12\x1c\n\x18GridSearchStatus_Unknown\x10\x00\x12\x1c\n\x18GridSearchStatus_Pending\x10\x01\x12\x1c\n\x18GridSearchStatus_Running\x10\x02\x12\x1b\n\x17GridSearchStatus_Failed\x10\x03\x12\x1e\n\x1aGridSearchStatus_Completed\x10\x04\x12\x1e\n\x1aGridSearchStatus_Cancelled\x10\x05*\xbb\x01\n\x0e\x42\x61\x63ktestStatus\x12\x1a\n\x16\x42\x61\x63ktestStatus_Unknown\x10\x00\x12\x1a\n\x16\x42\x61\x63ktestStatus_Pending\x10\x01\x12\x1a\n\x16\x42\x61\x63ktestStatus_Running\x10\x02\x12\x1c\n\x18\x42\x61\x63ktestStatus_Completed\x10\x03\x12\x19\n\x15\x42\x61\x63ktestStatus_Failed\x10\x04\x12\x1c\n\x18\x42\x61\x63ktestStatus_Cancelled\x10\x05\x32\xdf\x04\n\x0f\x42\x61\x63ktestService\x12R\n\rStartBacktest\x12\x1e.backtest.StartBacktestRequest\x1a\x1f.backtest.StartBacktestResponse\"\x00\x12^\n\x11GetBacktestStatus\x12\".backtest.GetBacktestStatusRequest\x1a#.backtest.GetBacktestStatusResponse\"\x00\x12\x45\n\x0bGetBacktest\x12\x1c.backtest.GetBacktestRequest\x1a\x16.backtest.BacktestInfo\"\x00\x12K\n\x0e\x43\x61ncelBacktest\x12\x1f.backtest.CancelBacktestRequest\x1a\x16.google.protobuf.Empty\"\x00\x12V\n\x13GetAllUserBacktests\x12\x16.google.protobuf.Empty\x1a%.backtest.GetAllUserBacktestsResponse\"\x00\x12X\n\x0fStartGridSearch\x12 .backtest.StartGridSearchRequest\x1a!.backtest.StartGridSearchResponse\"\x00\x12R\n\rGetGridSearch\x12\x1e.backtest.GetGridSearchRequest\x1a\x1f.backtest.GetGridSearchResponse\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'backtest_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_GRIDSEARCHSTATUS']._serialized_start=2501
-  _globals['_GRIDSEARCHSTATUS']._serialized_end=2702
-  _globals['_BACKTESTSTATUS']._serialized_start=2705
-  _globals['_BACKTESTSTATUS']._serialized_end=2892
+  _globals['_GRIDSEARCHSTATUS']._serialized_start=2366
+  _globals['_GRIDSEARCHSTATUS']._serialized_end=2567
+  _globals['_BACKTESTSTATUS']._serialized_start=2570
+  _globals['_BACKTESTSTATUS']._serialized_end=2757
   _globals['_RANGE']._serialized_start=122
   _globals['_RANGE']._serialized_end=184
   _globals['_GETGRIDSEARCHREQUEST']._serialized_start=186
@@ -45,31 +45,31 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_GETGRIDSEARCHRESPONSE']._serialized_start=235
   _globals['_GETGRIDSEARCHRESPONSE']._serialized_end=737
   _globals['_GRIDSEARCHRESULT']._serialized_start=739
-  _globals['_GRIDSEARCHRESULT']._serialized_end=845
-  _globals['_STARTGRIDSEARCHREQUEST']._serialized_start=848
-  _globals['_STARTGRIDSEARCHREQUEST']._serialized_end=1081
-  _globals['_STARTGRIDSEARCHRESPONSE']._serialized_start=1083
-  _globals['_STARTGRIDSEARCHRESPONSE']._serialized_end=1132
-  _globals['_CANCELBACKTESTREQUEST']._serialized_start=1134
-  _globals['_CANCELBACKTESTREQUEST']._serialized_end=1178
-  _globals['_GETBACKTESTREQUEST']._serialized_start=1180
-  _globals['_GETBACKTESTREQUEST']._serialized_end=1221
-  _globals['_USERINFO']._serialized_start=1223
-  _globals['_USERINFO']._serialized_end=1260
-  _globals['_BACKTESTINFO']._serialized_start=1263
-  _globals['_BACKTESTINFO']._serialized_end=1871
-  _globals['_GETALLUSERBACKTESTSRESPONSE']._serialized_start=1873
-  _globals['_GETALLUSERBACKTESTSRESPONSE']._serialized_end=1945
-  _globals['_STARTBACKTESTREQUEST']._serialized_start=1948
-  _globals['_STARTBACKTESTREQUEST']._serialized_end=2203
-  _globals['_STARTBACKTESTRESPONSE']._serialized_start=2205
-  _globals['_STARTBACKTESTRESPONSE']._serialized_end=2249
-  _globals['_GETBACKTESTSTATUSRESPONSE']._serialized_start=2251
-  _globals['_GETBACKTESTSTATUSRESPONSE']._serialized_end=2320
-  _globals['_GETBACKTESTSTATUSREQUEST']._serialized_start=2322
-  _globals['_GETBACKTESTSTATUSREQUEST']._serialized_end=2369
-  _globals['_SHORTMODELINFO']._serialized_start=2371
-  _globals['_SHORTMODELINFO']._serialized_end=2498
-  _globals['_BACKTESTSERVICE']._serialized_start=2895
-  _globals['_BACKTESTSERVICE']._serialized_end=3502
+  _globals['_GRIDSEARCHRESULT']._serialized_end=830
+  _globals['_STARTGRIDSEARCHREQUEST']._serialized_start=833
+  _globals['_STARTGRIDSEARCHREQUEST']._serialized_end=1066
+  _globals['_STARTGRIDSEARCHRESPONSE']._serialized_start=1068
+  _globals['_STARTGRIDSEARCHRESPONSE']._serialized_end=1117
+  _globals['_CANCELBACKTESTREQUEST']._serialized_start=1119
+  _globals['_CANCELBACKTESTREQUEST']._serialized_end=1163
+  _globals['_GETBACKTESTREQUEST']._serialized_start=1165
+  _globals['_GETBACKTESTREQUEST']._serialized_end=1206
+  _globals['_USERINFO']._serialized_start=1208
+  _globals['_USERINFO']._serialized_end=1245
+  _globals['_BACKTESTINFO']._serialized_start=1248
+  _globals['_BACKTESTINFO']._serialized_end=1796
+  _globals['_GETALLUSERBACKTESTSRESPONSE']._serialized_start=1798
+  _globals['_GETALLUSERBACKTESTSRESPONSE']._serialized_end=1870
+  _globals['_STARTBACKTESTREQUEST']._serialized_start=1873
+  _globals['_STARTBACKTESTREQUEST']._serialized_end=2068
+  _globals['_STARTBACKTESTRESPONSE']._serialized_start=2070
+  _globals['_STARTBACKTESTRESPONSE']._serialized_end=2114
+  _globals['_GETBACKTESTSTATUSRESPONSE']._serialized_start=2116
+  _globals['_GETBACKTESTSTATUSRESPONSE']._serialized_end=2185
+  _globals['_GETBACKTESTSTATUSREQUEST']._serialized_start=2187
+  _globals['_GETBACKTESTSTATUSREQUEST']._serialized_end=2234
+  _globals['_SHORTMODELINFO']._serialized_start=2236
+  _globals['_SHORTMODELINFO']._serialized_end=2363
+  _globals['_BACKTESTSERVICE']._serialized_start=2760
+  _globals['_BACKTESTSERVICE']._serialized_end=3367
 # @@protoc_insertion_point(module_scope)

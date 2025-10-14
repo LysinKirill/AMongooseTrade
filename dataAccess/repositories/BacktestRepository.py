@@ -46,8 +46,8 @@ class BacktestRepository(IBacktestRepository):
             allocated_amount: float,
             from_: datetime,
             to: datetime,
-            buy_threshold: float | None = None,
-            sell_threshold: float | None = None
+            buy_threshold: float,
+            sell_threshold: float
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -219,8 +219,8 @@ class BacktestRepository(IBacktestRepository):
             allocated_amount: float,
             from_: datetime,
             to: datetime,
-            buy_threshold: float | None = None,
-            sell_threshold: float | None = None
+            buy_threshold: float,
+            sell_threshold: float
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -264,9 +264,8 @@ class BacktestRepository(IBacktestRepository):
 
             return backtest_id
 
-
     async def add_backtests(self, backtests: list[AddBacktestRequest]) -> list[int]:
-        async with self.connection_provider.get_connection() as commands:
+       async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
 
             if not backtests:
@@ -287,46 +286,45 @@ class BacktestRepository(IBacktestRepository):
                 finished_at,
                 test_period_start,
                 test_period_end,
-                final_balance
+                final_balance,
+                grid_search_id
             )
             SELECT 
-                unnest($1::integer[]),
-                unnest($2::integer[]),
-                unnest($3::text[]),
-                unnest($4::float[]),
-                unnest($5::integer[]),
-                unnest($6::float[]),
-                unnest($7::timestamp[]),
-                unnest($8::float[]),
-                unnest($9::float[]),
-                unnest($10::timestamp[]),
-                unnest($11::timestamp[]),
-                unnest($12::timestamp[]),
-                unnest($13::timestamp[]),
-                unnest($14::float[])
+                unnest(?user_ids?),
+                unnest(?model_ids?),
+                unnest(?statuses?::text[]),
+                unnest(?profits?),
+                unnest(?trades_counts?),
+                unnest(?initial_balances?),
+                unnest(?created_ats?),
+                unnest(?buy_thresholds?),
+                unnest(?sell_thresholds?),
+                unnest(?started_ats?),
+                unnest(?finished_ats?),
+                unnest(?test_period_starts?),
+                unnest(?test_period_ends?),
+                unnest(?final_balances?),
+                unnest(?grid_search_ids?)
             RETURNING id;
             '''
 
-            arrays = [
-                [bt.user_id for bt in backtests],
-                [bt.model_id for bt in backtests],
-                [bt.status.value for bt in backtests],
-                [bt.profit for bt in backtests],
-                [bt.trades_count for bt in backtests],
-                [bt.initial_balance for bt in backtests],
-                [bt.created_at for bt in backtests],
-                [bt.buy_threshold for bt in backtests],
-                [bt.sell_threshold for bt in backtests],
-                [bt.started_at for bt in backtests],
-                [bt.finished_at for bt in backtests],
-                [bt.test_period_start for bt in backtests],
-                [bt.test_period_end for bt in backtests],
-                [bt.final_balance for bt in backtests],
-            ]
+            params = {
+                'user_ids': [bt.user_id for bt in backtests],
+                'model_ids': [bt.model_id for bt in backtests],
+                'statuses': [bt.status.value for bt in backtests],
+                'profits': [bt.profit for bt in backtests],
+                'trades_counts': [bt.trades_count for bt in backtests],
+                'initial_balances': [bt.initial_balance for bt in backtests],
+                'created_ats': [bt.created_at for bt in backtests],
+                'buy_thresholds': [bt.buy_threshold for bt in backtests],
+                'sell_thresholds': [bt.sell_threshold for bt in backtests],
+                'started_ats': [bt.started_at for bt in backtests],
+                'finished_ats': [bt.finished_at for bt in backtests],
+                'test_period_starts': [bt.test_period_start for bt in backtests],
+                'test_period_ends': [bt.test_period_end for bt in backtests],
+                'final_balances': [bt.final_balance for bt in backtests],
+                'grid_search_ids': [bt.grid_search_id for bt in backtests],
+            }
 
-            try:
-                result = await commands.query_(query, param=arrays)
-                return [row['id'] for row in result] if result else []
-            except Exception as e:
-                self.logger.error(f"Error in batch backtest insert: {str(e)}")
-                raise
+            result = await commands.query_async(query, param=params)
+            return [row['id'] for row in result] if result else []

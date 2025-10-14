@@ -5,4 +5,4 @@ from dataclasses import dataclass
 class GridSearchResultModel:
     best_buy_threshold: float
     best_sell_threshold: float
-    final_portfolio_value: float
+    profit: float
