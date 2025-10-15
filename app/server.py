@@ -310,8 +310,6 @@ async def serve():
         logger.error(f"Failed to start server: {str(e)}")
         raise
 
-    add_grpc_reflection(server)
-
     await server.start()
     logger.info("Server is running...")
 
@@ -352,7 +350,7 @@ def add_grpc_reflection(server: grpc.aio.server) -> None:
     )
     reflection.enable_server_reflection(SERVICE_NAMES, server)
 
-def register_grpc_services(container: Container, server: grpc.Server):
+def register_grpc_services(container: Container, server: grpc.Server) -> None:
     user_grpc_service = container.user_grpc_service()
     user_pb2_grpc.add_UserServiceServicer_to_server(user_grpc_service, server)
 
@@ -368,6 +366,7 @@ def register_grpc_services(container: Container, server: grpc.Server):
     trading_data_grpc_service = container.trading_data_grpc_service()
     trading_data_pb2_grpc.add_TradingDataServiceServicer_to_server(trading_data_grpc_service, server)
 
+    add_grpc_reflection(server)
 
 if __name__ == '__main__':
     if os.name == 'nt':
