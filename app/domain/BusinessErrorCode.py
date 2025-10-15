@@ -17,6 +17,7 @@ class BusinessErrorCode(Enum):
     IncompletePortfolio = 11
     ModelKindResolveFailed = 12
     TrainingSessionNotFound = 13
+    InvalidGridSearchStateTransition = 14
 
     def __str__(self) -> str    :
         return self.name

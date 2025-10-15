@@ -2,6 +2,7 @@ import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+
 from app.domain.exceptions.model.ModelKindResolveFailedException import ModelKindResolveFailedException
 from app.domain.exceptions.model.TrainingSessionNotFoundException import TrainingSessionNotFoundException
 from app.domain.exceptions.user.UserNotFoundException import UserNotFoundException
@@ -32,8 +33,9 @@ from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
 from dataAccess.models.model.config.pre_train import PreTrainConfigRecord
 from dataAccess.models.model.config.pre_train.LstmPreTrainConfigRecord import LstmPreTrainConfigRecord
 from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
+from ml.oneMinute.LSTM.training.train import \
+    train_model as train_model_func  # TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
 from ml.training.TrainingPipeline import TrainingPipeline
-from ml.oneMinute.LSTM.training.train import train_model as train_model_func #TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
 
 
 class ModelService(IModelService):

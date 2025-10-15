@@ -1,4 +1,5 @@
 from google.protobuf import empty_pb2, wrappers_pb2
+
 from app.debug.ExceptionHandler import exception_handler
 from app.domain.exceptions.validation.ValidationErrorCode import ValidationErrorCode
 from app.domain.exceptions.validation.ValidationException import ValidationException
@@ -133,11 +134,11 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
     @staticmethod
     def _get_grpc_execution_status(domain_execution_status: ExecutionStatusModel) -> model_pb2.ExecutionStatus:
         match domain_execution_status:
-            case ExecutionStatusModel.UNKNOWN: return model_pb2.ExecutionStatus.ExecutionStatus_Unknown
-            case ExecutionStatusModel.PENDING: return model_pb2.ExecutionStatus.ExecutionStatus_Pending
-            case ExecutionStatusModel.FAILED: return model_pb2.ExecutionStatus.ExecutionStatus_Failed
-            case ExecutionStatusModel.RUNNING: return model_pb2.ExecutionStatus.ExecutionStatus_Running
-            case ExecutionStatusModel.COMPLETED: return model_pb2.ExecutionStatus.ExecutionStatus_Completed
+            case ExecutionStatusModel.UNKNOWN:      return model_pb2.ExecutionStatus.ExecutionStatus_Unknown
+            case ExecutionStatusModel.PENDING:      return model_pb2.ExecutionStatus.ExecutionStatus_Pending
+            case ExecutionStatusModel.FAILED:       return model_pb2.ExecutionStatus.ExecutionStatus_Failed
+            case ExecutionStatusModel.RUNNING:      return model_pb2.ExecutionStatus.ExecutionStatus_Running
+            case ExecutionStatusModel.COMPLETED:    return model_pb2.ExecutionStatus.ExecutionStatus_Completed
 
         return model_pb2.ExecutionStatus.ExecutionStatus_Unknown
 
@@ -238,13 +239,3 @@ class ModelGrpcService(model_pb2_grpc.ModelServiceServicer):
             case CandleIntervalModel.THIRTY_MINUTES: return model_pb2.CandleInterval.CandleInterval_ThirtyMinutes
             case CandleIntervalModel.ONE_HOUR: return model_pb2.CandleInterval.CandleInterval_OneHour
             case _: raise ValueError(f"CandleInterval {interval} is not supported")
-
-    @staticmethod
-    def _get_domain_training_session_status(training_status: model_pb2.TrainingSessionStatus) -> TrainingSessionStatusModel:
-        match training_status:
-            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Pending: return TrainingSessionStatusModel.PENDING
-            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Running: return TrainingSessionStatusModel.RUNNING
-            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Failed: return TrainingSessionStatusModel.FAILED
-            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Completed: return TrainingSessionStatusModel.COMPLETED
-            case model_pb2.TrainingSessionStatus.TrainingSessionStatus_Cancelled: return TrainingSessionStatusModel.CANCELLED
-        raise ValueError(f"Training session status {training_status} is not supported")

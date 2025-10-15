@@ -20,6 +20,7 @@ class IModelService(ABC):
     async def start_training_session(self, request: StartTrainingRequestModel) -> TrainingSessionId:
         pass
 
+    @abstractmethod
     async def update_training_session(
             self,
             training_session_id: TrainingSessionId,

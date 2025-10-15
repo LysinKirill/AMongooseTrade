@@ -1,0 +1,1 @@
+type GridSearchId = int

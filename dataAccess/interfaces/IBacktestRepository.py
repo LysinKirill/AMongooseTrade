@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 
 from app.domain.exceptions.backtest.BacktestResult import BacktestResult
+from dataAccess.models.backtest.AddBacktestRequest import AddBacktestRequest
 from dataAccess.models.backtest.BacktestRecord import BacktestRecord
 from dataAccess.models.backtest.BacktestStatus import BacktestStatus
 
@@ -15,8 +16,8 @@ class IBacktestRepository(ABC):
         allocated_amount: float,
         from_: datetime,
         to: datetime,
-        buy_threshold: float | None = None,
-        sell_threshold: float | None = None
+        buy_threshold: float,
+        sell_threshold: float
     ) -> int:
         pass
 
@@ -44,4 +45,8 @@ class IBacktestRepository(ABC):
 
     @abstractmethod
     async def set_backtest_result(self, backtest_result: BacktestResult) -> None:
+        pass
+
+    @abstractmethod
+    async def add_backtests(self, backtests: list[AddBacktestRequest]) -> list[int]:
         pass

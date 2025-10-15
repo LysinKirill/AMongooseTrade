@@ -218,6 +218,11 @@ class StockTrader:
         ):
             try:
                 self.iterations += 1
+                #yield control every 1000 iteration to not block the main thread for too long
+                #TODO: figure out a better way to not block main thread
+                if self.iterations % 1000 == 0:
+                    await asyncio.sleep(0)
+
                 self.logger.info(f"Iteration #{self.iterations}: candle: {candle}")
                 if candle is None:
                     self.logger.warning("Received no candle from candle source! Skipping trading cycle. timestamp={datetime.now()}")

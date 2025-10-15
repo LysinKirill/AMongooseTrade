@@ -70,20 +70,20 @@ def invest_api_exception_enricher(func):
 
 def _business_error_code_to_grpc(code: BusinessErrorCode):
     match code:
-        case BusinessErrorCode.Unknown:                         return grpc.StatusCode.UNKNOWN
-        case BusinessErrorCode.ModelNotFound:                   return grpc.StatusCode.NOT_FOUND
-        case BusinessErrorCode.ExecutionNotFound:               return grpc.StatusCode.NOT_FOUND
-        case BusinessErrorCode.UserNotFound:                    return grpc.StatusCode.NOT_FOUND
-        case BusinessErrorCode.BacktestNotFound:                return grpc.StatusCode.NOT_FOUND
-        case BusinessErrorCode.InvalidExecutionStateTransition: return grpc.StatusCode.INVALID_ARGUMENT
-        case BusinessErrorCode.InvalidBacktestStateTransition:  return grpc.StatusCode.INVALID_ARGUMENT
-        case BusinessErrorCode.BacktestAlreadyQueued:           return grpc.StatusCode.INVALID_ARGUMENT
-        case BusinessErrorCode.InvestApiKeyNotSet:              return grpc.StatusCode.PERMISSION_DENIED
-        case BusinessErrorCode.AccountAlreadyExists:            return grpc.StatusCode.ALREADY_EXISTS
-        case BusinessErrorCode.AmbiguousInstrument:             return grpc.StatusCode.FAILED_PRECONDITION
-        case BusinessErrorCode.InvestAccountNotFound:           return grpc.StatusCode.NOT_FOUND
-        case BusinessErrorCode.IncompletePortfolio:             return grpc.StatusCode.FAILED_PRECONDITION
-        case BusinessErrorCode.ModelKindResolveFailed:          return grpc.StatusCode.FAILED_PRECONDITION
-        case BusinessErrorCode.TrainingSessionNotFound:         return grpc.StatusCode.NOT_FOUND
-
+        case BusinessErrorCode.Unknown:                             return grpc.StatusCode.UNKNOWN
+        case BusinessErrorCode.ModelNotFound:                       return grpc.StatusCode.NOT_FOUND
+        case BusinessErrorCode.ExecutionNotFound:                   return grpc.StatusCode.NOT_FOUND
+        case BusinessErrorCode.UserNotFound:                        return grpc.StatusCode.NOT_FOUND
+        case BusinessErrorCode.BacktestNotFound:                    return grpc.StatusCode.NOT_FOUND
+        case BusinessErrorCode.InvalidExecutionStateTransition:     return grpc.StatusCode.INVALID_ARGUMENT
+        case BusinessErrorCode.InvalidBacktestStateTransition:      return grpc.StatusCode.INVALID_ARGUMENT
+        case BusinessErrorCode.InvalidGridSearchStateTransition:    return grpc.StatusCode.INVALID_ARGUMENT
+        case BusinessErrorCode.BacktestAlreadyQueued:               return grpc.StatusCode.INVALID_ARGUMENT
+        case BusinessErrorCode.InvestApiKeyNotSet:                  return grpc.StatusCode.PERMISSION_DENIED
+        case BusinessErrorCode.AccountAlreadyExists:                return grpc.StatusCode.ALREADY_EXISTS
+        case BusinessErrorCode.AmbiguousInstrument:                 return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.InvestAccountNotFound:               return grpc.StatusCode.NOT_FOUND
+        case BusinessErrorCode.IncompletePortfolio:                 return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.ModelKindResolveFailed:              return grpc.StatusCode.FAILED_PRECONDITION
+        case BusinessErrorCode.TrainingSessionNotFound:             return grpc.StatusCode.NOT_FOUND
     return grpc.StatusCode.UNKNOWN

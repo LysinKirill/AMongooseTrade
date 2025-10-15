@@ -4,6 +4,7 @@ from pydapper.commands import CommandsAsync
 from app.domain.exceptions.backtest.BacktestResult import BacktestResult
 from dataAccess.interfaces.IBacktestRepository import IBacktestRepository
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
+from dataAccess.models.backtest.AddBacktestRequest import AddBacktestRequest
 from dataAccess.models.backtest.BacktestRecord import BacktestRecord
 from dataAccess.models.backtest.BacktestStatus import BacktestStatus
 
@@ -45,8 +46,8 @@ class BacktestRepository(IBacktestRepository):
             allocated_amount: float,
             from_: datetime,
             to: datetime,
-            buy_threshold: float | None = None,
-            sell_threshold: float | None = None
+            buy_threshold: float,
+            sell_threshold: float
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
@@ -210,3 +211,120 @@ class BacktestRepository(IBacktestRepository):
                     "final_balance": backtest_result.final_balance
                 }
             )
+
+    async def create_backtest(
+            self,
+            user_id: int,
+            model_id: int,
+            allocated_amount: float,
+            from_: datetime,
+            to: datetime,
+            buy_threshold: float,
+            sell_threshold: float
+    ) -> int:
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            backtest_id = await commands.execute_scalar_async(
+                '''
+                INSERT INTO backtests (
+                    user_id,
+                    model_id,
+                    test_period_start,
+                    test_period_end,
+                    status,
+                    initial_balance,
+                    buy_threshold,
+                    sell_threshold
+                )
+                VALUES
+                (
+                    ?user_id?,
+                    ?model_id?,
+                    ?test_period_start?,
+                    ?test_period_end?,
+                    ?status?,
+                    ?initial_balance?,
+                    ?buy_threshold?,
+                    ?sell_threshold?
+                )
+                RETURNING id;
+                ''',
+                param={
+                    "user_id": user_id,
+                    "model_id": model_id,
+                    "test_period_start": from_,
+                    "test_period_end": to,
+                    "status": BacktestStatus.PENDING.value,
+                    "initial_balance": allocated_amount,
+                    "buy_threshold": buy_threshold,
+                    "sell_threshold": sell_threshold,
+                }
+            )
+
+            return backtest_id
+
+    async def add_backtests(self, backtests: list[AddBacktestRequest]) -> list[int]:
+       async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            if not backtests:
+                return []
+
+            query = '''
+            INSERT INTO backtests (
+                user_id,
+                model_id,
+                status,
+                profit,
+                trades_count,
+                initial_balance,
+                created_at,
+                buy_threshold,
+                sell_threshold,
+                started_at,
+                finished_at,
+                test_period_start,
+                test_period_end,
+                final_balance,
+                grid_search_id
+            )
+            SELECT 
+                unnest(?user_ids?),
+                unnest(?model_ids?),
+                unnest(?statuses?::text[]),
+                unnest(?profits?),
+                unnest(?trades_counts?),
+                unnest(?initial_balances?),
+                unnest(?created_ats?),
+                unnest(?buy_thresholds?),
+                unnest(?sell_thresholds?),
+                unnest(?started_ats?),
+                unnest(?finished_ats?),
+                unnest(?test_period_starts?),
+                unnest(?test_period_ends?),
+                unnest(?final_balances?),
+                unnest(?grid_search_ids?)
+            RETURNING id;
+            '''
+
+            params = {
+                'user_ids': [bt.user_id for bt in backtests],
+                'model_ids': [bt.model_id for bt in backtests],
+                'statuses': [bt.status.value for bt in backtests],
+                'profits': [bt.profit for bt in backtests],
+                'trades_counts': [bt.trades_count for bt in backtests],
+                'initial_balances': [bt.initial_balance for bt in backtests],
+                'created_ats': [bt.created_at for bt in backtests],
+                'buy_thresholds': [bt.buy_threshold for bt in backtests],
+                'sell_thresholds': [bt.sell_threshold for bt in backtests],
+                'started_ats': [bt.started_at for bt in backtests],
+                'finished_ats': [bt.finished_at for bt in backtests],
+                'test_period_starts': [bt.test_period_start for bt in backtests],
+                'test_period_ends': [bt.test_period_end for bt in backtests],
+                'final_balances': [bt.final_balance for bt in backtests],
+                'grid_search_ids': [bt.grid_search_id for bt in backtests],
+            }
+
+            result = await commands.query_async(query, param=params)
+            return [row['id'] for row in result] if result else []

@@ -29,11 +29,13 @@ from app.services.UserService import UserService
 from app.services.ClaimValuesService import ClaimValuesService
 from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
 from app.workers.BacktestExecutionWorker import BacktestExecutionWorker
+from app.workers.GridSearchWorker import GridSearchWorker
 from app.workers.ModelExecutionWorker import ModelExecutionWorker
 from app.workers.TrainingSessionWorker import TrainingSessionWorker
 from dataAccess.repositories.BacktestRepository import BacktestRepository
 from dataAccess.repositories.CandleRepository import CandleRepository
 from dataAccess.repositories.ExecutionRepository import ExecutionRepository
+from dataAccess.repositories.GridSearchRepository import GridSearchRepository
 from dataAccess.repositories.TrainingSessionRepository import TrainingSessionRepository
 from dataAccess.repositories.UserRepository import UserRepository
 from dataAccess.repositories.ModelRepository import ModelRepository
@@ -120,6 +122,11 @@ class Container(containers.DeclarativeContainer):
 
     backtest_repository = providers.Factory(
         BacktestRepository,
+        connection_provider=pg_connection_provider
+    )
+
+    grid_search_repository = providers.Factory(
+        GridSearchRepository,
         connection_provider=pg_connection_provider
     )
 
@@ -221,6 +228,7 @@ class Container(containers.DeclarativeContainer):
         model_repository=model_repository,
         instruments_client=instruments_client,
         claim_values_service=claim_values_service,
+        grid_search_repository=grid_search_repository
     )
     user_grpc_service = providers.Factory(
         UserGrpcService,
@@ -258,7 +266,13 @@ class Container(containers.DeclarativeContainer):
     backtest_execution_worker = providers.Factory(
         BacktestExecutionWorker,
         backtest_service=backtest_service,
-        interval_seconds=60
+        interval_seconds=15
+    )
+
+    grid_search_worker = providers.Factory(
+        GridSearchWorker,
+        backtest_service=backtest_service,
+        interval_seconds=15
     )
 
     training_session_worker = providers.Factory(
@@ -301,10 +315,12 @@ async def serve():
 
     execution_worker = container.model_execution_worker()
     backtest_worker = container.backtest_execution_worker()
+    grid_search_worker = container.grid_search_worker()
     training_session_worker = container.training_session_worker()
 
     await execution_worker.start()
     await backtest_worker.start()
+    await grid_search_worker.start()
     await training_session_worker.start()
 
     try:
@@ -313,8 +329,10 @@ async def serve():
     except (asyncio.CancelledError, KeyboardInterrupt):
         logger.info("Shutdown signal received. Gracefully stopping server...")
 
+        #TODO: stop tasks in parallel
         await execution_worker.stop()
         await backtest_worker.stop()
+        await grid_search_worker.stop()
         await training_session_worker.stop()
 
         await server.stop(GRACE_PERIOD_IN_SECOND)
