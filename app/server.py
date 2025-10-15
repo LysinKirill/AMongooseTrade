@@ -5,7 +5,7 @@ import logging
 import sys
 from dotenv import load_dotenv
 from dependency_injector import containers, providers
-
+from grpc_reflection.v1alpha import reflection
 from app.configuration import Settings, SupportedInstrumentsOptions
 from app.grpcServices.InvestGrpcService import InvestGrpcService
 from app.grpcServices.ModelGrpcService import ModelGrpcService
@@ -17,7 +17,7 @@ from app.proto import (
     invest_pb2_grpc,
     model_pb2_grpc,
     backtest_pb2_grpc,
-    trading_data_pb2_grpc
+    trading_data_pb2_grpc, user_pb2, invest_pb2, model_pb2, backtest_pb2, trading_data_pb2
 )
 from app.grpcServices.UserGrpcService import UserGrpcService
 from app.services.BacktestService import BacktestService
@@ -339,7 +339,18 @@ async def serve():
 
         logger.info("Server shutdown complete")
 
-def register_grpc_services(container: Container, server: grpc.Server):
+def add_grpc_reflection(server: grpc.aio.server) -> None:
+    SERVICE_NAMES = (
+        user_pb2.DESCRIPTOR.services_by_name['UserService'].full_name,
+        invest_pb2.DESCRIPTOR.services_by_name['InvestService'].full_name,
+        model_pb2.DESCRIPTOR.services_by_name['ModelService'].full_name,
+        backtest_pb2.DESCRIPTOR.services_by_name['BacktestService'].full_name,
+        trading_data_pb2.DESCRIPTOR.services_by_name['TradingDataService'].full_name,
+        reflection.SERVICE_NAME,
+    )
+    reflection.enable_server_reflection(SERVICE_NAMES, server)
+
+def register_grpc_services(container: Container, server: grpc.Server) -> None:
     user_grpc_service = container.user_grpc_service()
     user_pb2_grpc.add_UserServiceServicer_to_server(user_grpc_service, server)
 
@@ -355,6 +366,7 @@ def register_grpc_services(container: Container, server: grpc.Server):
     trading_data_grpc_service = container.trading_data_grpc_service()
     trading_data_pb2_grpc.add_TradingDataServiceServicer_to_server(trading_data_grpc_service, server)
 
+    add_grpc_reflection(server)
 
 if __name__ == '__main__':
     if os.name == 'nt':
