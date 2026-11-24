@@ -251,9 +251,9 @@ class ModelExecutionService(IModelExecutionService):
 
         with torch.no_grad():
             pred = model(seq).cpu().numpy()[0]
-            pred_price = normalizer.inverse_transform(
-                np.array([[pred, pred, pred, pred, 0]])
-            )[0][3]
+            # The normalizer is fitted on a single feature (close price),
+            # so the raw prediction is a scalar in normalized space.
+            pred_price = normalizer.inverse_transform(np.array([[pred]]))[0][0]
 
         current_price = current_candle.close
         expected_return = (pred_price - current_price) / current_price

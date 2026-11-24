@@ -123,9 +123,10 @@ class BatchBacktestRunner:
             predictions = self.model(batch_tensor).cpu().numpy()
 
         self.predictions = np.array([
-            self.scaler.inverse_transform(
-                np.array([[pred, pred, pred, pred, 0]])
-            )[0][3] for pred in predictions
+            # The normalizer is fitted on a single feature (close price),
+            # so each raw prediction is a scalar in normalized space.
+            self.scaler.inverse_transform(np.array([[pred]]))[0][0]
+            for pred in predictions
         ])
 
     async def _simulate_trading_for_parameters(

@@ -104,9 +104,9 @@ class StockTrader:
 
             with torch.no_grad():
                 pred = self.model(seq).cpu().numpy()[0]
-                pred_price = self.scaler.inverse_transform(
-                    np.array([[pred, pred, pred, pred, 0]])
-                )[0][3]
+                # The normalizer is fitted on a single feature (close price),
+                # so the raw prediction is a scalar in normalized space.
+                pred_price = self.scaler.inverse_transform(np.array([[pred]]))[0][0]
 
             expected_return = (pred_price - current_price) / current_price
             trade_available = await self.trading_window_manager.check_trade_available(
