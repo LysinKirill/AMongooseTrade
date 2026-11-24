@@ -12,6 +12,7 @@ from ml.data.interface.ICandleGenerator import ICandleGenerator
 from ml.data.interface.ITradingWindowManager import ITradingWindowManager
 from ml.data.model.OperationType import OperationType
 from ml.dataAugmentation.Normalizer import Normalizer
+from ml.preprocessing import PriceSequenceEncoder
 from ml.runner.configuration.TradingConfiguration import TradingConfiguration
 
 
@@ -57,6 +58,7 @@ class StockTrader:
 
         self.model.eval().to(self.device)
         self.scaler = scaler
+        self.encoder = PriceSequenceEncoder(scaler)
         self.current_candle = 1
         self.iterations = 0
 
@@ -94,19 +96,12 @@ class StockTrader:
                 self.logger.info(f"Not enough price history [{len(self.candle_history)}]. Skipping trading cycle")
                 return
 
-            features = np.array([
-                [candle.close]
-                for candle in self.candle_history
-            ])
-
-            normalized_data = self.scaler.transform(features)
-            seq = torch.FloatTensor(normalized_data).unsqueeze(0).to(self.device)
+            closes = [candle.close for candle in self.candle_history]
+            seq = torch.FloatTensor(self.encoder.encode(closes)).to(self.device)
 
             with torch.no_grad():
                 pred = self.model(seq).cpu().numpy()[0]
-                # The normalizer is fitted on a single feature (close price),
-                # so the raw prediction is a scalar in normalized space.
-                pred_price = self.scaler.inverse_transform(np.array([[pred]]))[0][0]
+                pred_price = self.encoder.decode(pred)
 
             expected_return = (pred_price - current_price) / current_price
             trade_available = await self.trading_window_manager.check_trade_available(
