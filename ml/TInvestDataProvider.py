@@ -9,7 +9,7 @@ from grpc import aio, ssl_channel_credentials
 from google.protobuf.timestamp_pb2 import Timestamp
 
 from app.domain.models.invest.TimeFrameModel import TimeFrameModel
-from externalClients.TInvestApi.proto import instruments_pb2_grpc, marketdata_pb2
+from externalClients.TInvestApi.proto import instruments_pb2, instruments_pb2_grpc, marketdata_pb2
 from externalClients.TInvestApi.proto import marketdata_pb2_grpc
 from externalClients.TInvestApi.proto.marketdata_pb2 import (
     GetCandlesRequest,
@@ -250,6 +250,29 @@ class TInvestDataProvider:
         )
         response = await self.instruments_stub.ShareBy(request, metadata=self._get_metadata())
         return response.instrument
+
+    async def get_moex_ticker_to_uid(self, tickers: List[str]) -> dict[str, str]:
+        """Resolve MOEX tickers to instrument uids via a single Shares() call.
+
+        Raises ValueError for tickers not found among MOEX base instruments.
+        """
+        request = instruments_pb2.InstrumentsRequest(
+            instrument_status=instruments_pb2.InstrumentStatus.INSTRUMENT_STATUS_BASE,
+        )
+        response = await self.instruments_stub.Shares(request, metadata=self._get_metadata())
+
+        wanted = set(tickers)
+        resolved: dict[str, str] = {}
+        for share in response.instruments:
+            if share.ticker in wanted and share.exchange == 'MOEX':
+                # prefer the main TQBR board in case a ticker appears on several boards
+                if share.ticker not in resolved or share.class_code == 'TQBR':
+                    resolved[share.ticker] = share.uid
+
+        missing = sorted(wanted - set(resolved))
+        if missing:
+            raise ValueError(f"Tickers not found among MOEX instruments: {missing}")
+        return resolved
 
     async def load_candle_data_for_period(
         self,

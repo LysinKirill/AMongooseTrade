@@ -1,0 +1,10 @@
+{
+  "_comment": "Backfill universe: liquid MOEX main-board (TQBR) shares, resolved to instrument uids at runtime via InstrumentsService.Shares. See ml/docs/04-universe-selection.md.",
+  "tickers": [
+    "SBER", "SBERP", "GAZP", "LKOH", "GMKN", "ROSN", "NVTK", "TATN",
+    "YDEX", "MTSS", "MGNT", "CHMF", "ALRS", "PLZL", "VTBR", "IRAO",
+    "SNGS", "PHOR", "AFLT", "MOEX", "RUAL", "PIKK", "RTKM", "TRNFP",
+    "TCSG", "OZON", "X5", "SGZH", "FEES", "HYDR", "MAGN", "NLMK",
+    "SMLT", "UPRO", "AFKS"
+  ]
+}
