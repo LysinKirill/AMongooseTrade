@@ -276,10 +276,10 @@ class TInvestDataProvider:
         wanted = set(tickers)
         resolved: dict[str, str] = {}
         for share in response.instruments:
-            if share.ticker in wanted and share.exchange == 'MOEX':
-                # prefer the main TQBR board in case a ticker appears on several boards
-                if share.ticker not in resolved or share.class_code == 'TQBR':
-                    resolved[share.ticker] = share.uid
+            # the exchange field reflects the trading session mode and is
+            # mostly 'unknown'; the main MOEX equity board is class_code TQBR
+            if share.ticker in wanted and share.class_code == 'TQBR':
+                resolved[share.ticker] = share.uid
 
         missing = sorted(wanted - set(resolved))
         if missing:
