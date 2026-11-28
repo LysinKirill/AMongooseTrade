@@ -22,7 +22,7 @@ from ml.runner.StockTrader import StockTrader
 from ml.runner.configuration.TradingConfiguration import TradingConfiguration
 import torch
 import matplotlib.pyplot as plt
-from dotenv import load_dotenv
+from app.configuration.EnvLoader import load_env
 import os
 
 async def run_single_test(invest_api_key, SBER_INSTRUMENT_ID, config,
@@ -80,7 +80,7 @@ async def run_single_test(invest_api_key, SBER_INSTRUMENT_ID, config,
 
 
 async def perform_grid_search():
-    load_dotenv()
+    load_env()
     invest_api_key = os.environ.get("INVEST_TOKEN")
     SBER_INSTRUMENT_ID = "e6123145-9665-43e0-8413-cd61b8aa9b13"
 

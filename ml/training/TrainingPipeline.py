@@ -7,7 +7,7 @@ import asyncio
 
 from dataclasses import asdict
 from typing import Callable
-from dotenv import load_dotenv
+from app.configuration.EnvLoader import load_env
 from torch.utils.data import DataLoader
 from pandas import DataFrame
 
@@ -68,7 +68,7 @@ class TrainingPipeline:
         self.pretrain_config = model_kind
         self.post_training_config: PostTrainConfigModel = TrainingPipeline._init_post_train_config(model_kind)
 
-        load_dotenv()
+        load_env()
         pg_connection_provider = PgConnectionProvider(
             username=os.getenv('PYTHON_DB_USER'),
             password=os.getenv('PYTHON_DB_PASSWORD'),

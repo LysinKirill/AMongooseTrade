@@ -15,14 +15,14 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from dotenv import load_dotenv
+from app.configuration.EnvLoader import load_env
 
 from dataAccess.models.candles.Candle import Candle
 from dataAccess.models.candles.TimeFrame import TimeFrame
 from ml.data.moex_calendar import expected_hourly_candle_starts, trading_sessions_between_utc
 
 # CLI needs the same env vars as the server (PYTHON_DB_*)
-load_dotenv()
+load_env()
 
 logger = logging.getLogger(__name__)
 

@@ -21,7 +21,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from dotenv import load_dotenv
+from app.configuration.EnvLoader import load_env
 
 from externalClients.TInvestApi.proto.marketdata_pb2 import CandleInterval
 from dataAccess.models.candles.Candle import Candle
@@ -31,7 +31,7 @@ from ml.data.moex_calendar import trading_sessions_between_utc
 from ml.TInvestDataProvider import TInvestDataProvider
 
 # CLI needs the same env vars as the server (INVEST_TOKEN, PYTHON_DB_*)
-load_dotenv()
+load_env()
 
 logger = logging.getLogger(__name__)
 

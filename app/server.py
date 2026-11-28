@@ -3,7 +3,7 @@ import grpc
 import os
 import logging
 import sys
-from dotenv import load_dotenv
+from app.configuration.EnvLoader import load_env
 from dependency_injector import containers, providers
 from grpc_reflection.v1alpha import reflection
 from app.configuration import Settings, SupportedInstrumentsOptions
@@ -68,7 +68,7 @@ SERVER_PORT = 50051
 
 TINKOFF_API_PROD = 'invest-public-api.tinkoff.ru:443'
 TINKOFF_API_SANDBOX = 'sandbox-invest-public-api.tinkoff.ru:443'
-load_dotenv()
+load_env()
 
 
 class Container(containers.DeclarativeContainer):
