@@ -1,4 +1,4 @@
-from datetime import time, timezone, datetime
+from datetime import timezone, datetime
 
 import numpy as np
 
@@ -37,7 +37,7 @@ from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
 from externalClients.TInvestApi.handlers.InstrumentsClient import InstrumentsClient
 from ml.data.HistoryCandleGenerator import HistoryCandleGenerator
-from ml.data.PresetTradingWindowManager import PresetTradingWindowManager
+from ml.data.MoexTradingWindowManager import MoexTradingWindowManager
 from ml.data.TestBroker import TestBroker
 from ml.dataAugmentation.Normalizer import Normalizer
 from ml.runner.BatchBacktestRunner import BatchBacktestRunner
@@ -158,11 +158,7 @@ class BacktestService(IBacktestService):
             instrument_id=model.instrument_id
         )
 
-        #TODO: this may be significantly affecting the results of ALL backtests
-        test_trading_window_manager = PresetTradingWindowManager(
-            trading_windows=[(time(hour=7, minute=0, second=0, microsecond=0),
-                              time(hour=16, minute=50, second=0, microsecond=0))],
-        )
+        test_trading_window_manager = MoexTradingWindowManager()
 
         test_broker = TestBroker(
             start_balance=backtest.initial_balance,
@@ -344,11 +340,7 @@ class BacktestService(IBacktestService):
             instrument_id=model.instrument_id
         )
 
-        # TODO: this may be significantly affecting the results of ALL backtests
-        test_trading_window_manager = PresetTradingWindowManager(
-            trading_windows=[(time(hour=7, minute=0, second=0, microsecond=0),
-                              time(hour=16, minute=50, second=0, microsecond=0))],
-        )
+        test_trading_window_manager = MoexTradingWindowManager()
 
         batch_backtest_runner = BatchBacktestRunner(
             model_info=model,
