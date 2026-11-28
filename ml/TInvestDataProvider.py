@@ -210,7 +210,7 @@ class TInvestDataProvider:
                 current_start = current_end - timestep
 
                 new_df = await self.get_historical_candles(
-                    instrument_id="e6123145-9665-43e0-8413-cd61b8aa9b13",
+                    instrument_id=instrument_id,
                     from_time=current_start,
                     to_time=current_end,
                     interval=CandleInterval.CANDLE_INTERVAL_1_MIN
@@ -278,7 +278,7 @@ class TInvestDataProvider:
                     self.logger.info(f"Fetching data for interval {current_start} - {current_end}. ")
 
                 new_df = await self.get_historical_candles(
-                    instrument_id="e6123145-9665-43e0-8413-cd61b8aa9b13",
+                    instrument_id=instrument_id,
                     from_time=current_start,
                     to_time=current_end,
                     interval=TInvestDataProvider._get_grpc_timeframe(candle_interval),
