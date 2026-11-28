@@ -283,7 +283,11 @@ class TInvestDataProvider:
 
         missing = sorted(wanted - set(resolved))
         if missing:
-            raise ValueError(f"Tickers not found among MOEX instruments: {missing}")
+            # expected for GDRs and instruments off the main board
+            # (e.g. TCSG, PIKK) - the caller decides whether to proceed
+            logger.warning(f"Tickers not found on MOEX TQBR board: {missing}")
+        if not resolved:
+            raise ValueError("No requested tickers were found on MOEX TQBR board")
         return resolved
 
     async def load_candle_data_for_period(
