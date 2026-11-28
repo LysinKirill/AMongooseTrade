@@ -99,3 +99,7 @@ All gRPC services are defined in `app/proto/*.proto` files:
 - `trading_data.proto` - Market data
 
 Server reflection is enabled for easier debugging with tools like grpcurl.
+## Git commits
+
+- Commit messages: short, 1-2 sentences, in the existing `[TAG]: description` style.
+- Do NOT add `Co-Authored-By` trailers.

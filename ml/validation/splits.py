@@ -46,8 +46,6 @@ def chronological_window_slices(
     if train_frac + val_frac >= 1.0:
         raise ValueError(f"train_frac + val_frac must be < 1; got {train_frac + val_frac}")
 
-    # Sizes are computed independently (not as cumulative fractions) to avoid
-    # float drift like int(0.8 * 1000) -> 799 from 0.7 + 0.1 != 0.8.
     train_stop = int(train_frac * n_rows)
     val_size = int(val_frac * n_rows)
     val_stop = train_stop + val_size
