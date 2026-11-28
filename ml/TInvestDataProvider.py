@@ -9,7 +9,7 @@ from grpc import aio, ssl_channel_credentials
 from google.protobuf.timestamp_pb2 import Timestamp
 
 from app.domain.models.invest.TimeFrameModel import TimeFrameModel
-from externalClients.TInvestApi.proto import instruments_pb2, instruments_pb2_grpc, marketdata_pb2
+from externalClients.TInvestApi.proto import common_pb2, instruments_pb2, instruments_pb2_grpc, marketdata_pb2
 from externalClients.TInvestApi.proto import marketdata_pb2_grpc
 from externalClients.TInvestApi.proto.marketdata_pb2 import (
     GetCandlesRequest,
@@ -257,7 +257,7 @@ class TInvestDataProvider:
         Raises ValueError for tickers not found among MOEX base instruments.
         """
         request = instruments_pb2.InstrumentsRequest(
-            instrument_status=instruments_pb2.InstrumentStatus.INSTRUMENT_STATUS_BASE,
+            instrument_status=common_pb2.InstrumentStatus.INSTRUMENT_STATUS_BASE,
         )
         response = await self.instruments_stub.Shares(request, metadata=self._get_metadata())
 
