@@ -141,7 +141,11 @@ class TInvestDataProvider:
                 'source': candle.candle_source
             })
 
-        df = pd.DataFrame(candles)
+        # keep columns even when no candles are returned (common for
+        # illiquid instruments): callers index by column names
+        df = pd.DataFrame(candles, columns=[
+            'time', 'open', 'high', 'low', 'close', 'volume', 'is_complete', 'source'
+        ])
         df.sort_values(by=['time'], inplace=True)
 
         return df
