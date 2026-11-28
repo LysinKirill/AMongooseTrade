@@ -208,7 +208,10 @@ async def run_backfill(args) -> int:
 
         now = datetime.utcnow()
         to_utc = args.to or now
-        from_utc = args.from_ or (to_utc - timedelta(days=args.years * 365))
+        if args.update:
+            from_utc = now - timedelta(hours=args.lookback_hours)
+        else:
+            from_utc = args.from_ or (to_utc - timedelta(days=args.years * 365))
         timeframe = TimeFrame(args.timeframe)
 
         failed = []
@@ -236,6 +239,10 @@ def parse_args(argv=None):
     parser.add_argument('--from', dest='from_', type=lambda s: datetime.fromisoformat(s), default=None)
     parser.add_argument('--to', type=lambda s: datetime.fromisoformat(s), default=None)
     parser.add_argument('--rate-delay', type=float, default=0.25, help="Seconds between API requests")
+    parser.add_argument('--update', action='store_true',
+                        help="Incremental mode: fetch only the last --lookback-hours")
+    parser.add_argument('--lookback-hours', type=int, default=48,
+                        help="Lookback window for --update mode")
     return parser.parse_args(argv)
 
 

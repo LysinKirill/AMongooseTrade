@@ -29,6 +29,7 @@ from app.services.UserService import UserService
 from app.services.ClaimValuesService import ClaimValuesService
 from app.infrastructure.GrpcContextAccessor import GrpcContextAccessor
 from app.workers.BacktestExecutionWorker import BacktestExecutionWorker
+from app.workers.CandleUpdateWorker import CandleUpdateWorker
 from app.workers.GridSearchWorker import GridSearchWorker
 from app.workers.ModelExecutionWorker import ModelExecutionWorker
 from app.workers.TrainingSessionWorker import TrainingSessionWorker
@@ -282,6 +283,14 @@ class Container(containers.DeclarativeContainer):
         max_simultaneous_sessions=3
     )
 
+    candle_update_worker = providers.Factory(
+        CandleUpdateWorker,
+        connection_provider=pg_connection_provider,
+        invest_token=os.getenv('INVEST_TOKEN'),
+        universe_path=os.getenv('CANDLE_UNIVERSE_PATH', 'ml/data/universe.json'),
+        interval_seconds=300,
+    )
+
 
 async def serve():
     jwt_secret = os.environ.get("JWT_SECRET")
@@ -317,11 +326,13 @@ async def serve():
     backtest_worker = container.backtest_execution_worker()
     grid_search_worker = container.grid_search_worker()
     training_session_worker = container.training_session_worker()
+    candle_update_worker = container.candle_update_worker()
 
     await execution_worker.start()
     await backtest_worker.start()
     await grid_search_worker.start()
     await training_session_worker.start()
+    await candle_update_worker.start()
 
     try:
         while True:
@@ -334,6 +345,7 @@ async def serve():
         await backtest_worker.stop()
         await grid_search_worker.stop()
         await training_session_worker.stop()
+        await candle_update_worker.stop()
 
         await server.stop(GRACE_PERIOD_IN_SECOND)
 
