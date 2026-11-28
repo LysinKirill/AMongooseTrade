@@ -25,6 +25,7 @@ from dataAccess.PgConnectionProvider import PgConnectionProvider
 from ml.SequenceDataset import SequenceDataset
 from ml.TInvestDataProvider import TInvestDataProvider
 from ml.dataAugmentation.Normalizer import Normalizer
+from ml.validation.splits import chronological_window_slices
 from ml.module import StockModel
 from ml.module.StockPriceLstm import StockPriceLstm
 from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
@@ -183,12 +184,20 @@ class TrainingPipeline:
         if not hasattr(self.pretrain_config, "sequence_length"):
             raise NotImplementedError("Currently training pipeline requires sequence length to be set")
 
-        training_dataset = SequenceDataset(self.training_df, seq_length=self.pretrain_config.sequence_length)
-        train_size = int(0.8 * len(training_dataset)) # TODO: add support for different splits
-        test_size = len(training_dataset) - train_size
-        train_dataset, test_dataset = torch.utils.data.random_split(training_dataset, [train_size, test_size])
+        seq_length = self.pretrain_config.sequence_length
+        # Chronological split: random_split must never be used on time series —
+        # overlapping windows would leak between train and test.
+        slices = chronological_window_slices(len(self.training_df), seq_length)
+        df = self.training_df
+
+        train_dataset = SequenceDataset(df.iloc[slices.train[0]:slices.train[1]], seq_length=seq_length)
+        val_dataset = SequenceDataset(df.iloc[slices.val[0]:slices.val[1]], seq_length=seq_length)
+        test_dataset = SequenceDataset(df.iloc[slices.test[0]:slices.test[1]], seq_length=seq_length)
 
         self.train_loader = DataLoader(train_dataset, batch_size=self.training_config.batch_size, shuffle=True)
+        # val is used for per-epoch evaluation / early stopping;
+        # test stays untouched until the final evaluation.
+        self.val_loader = DataLoader(val_dataset, batch_size=self.training_config.batch_size, shuffle=False)
         self.test_loader = DataLoader(test_dataset, batch_size=self.training_config.batch_size, shuffle=False)
 
     def _setup_model(self) -> None:
@@ -202,7 +211,9 @@ class TrainingPipeline:
             model=self.model,
             training_configuration=self.training_config,
             train_loader=self.train_loader,
-            test_loader=self.test_loader,
+            # per-epoch evaluation runs on val; test_loader is reserved for the
+            # final evaluation and must not influence training decisions
+            test_loader=self.val_loader,
             scaler=self.scaler,
             device=self.device,
             logger=logger,

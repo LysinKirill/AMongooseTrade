@@ -1,25 +1,35 @@
+# Single source of truth for project dependencies.
+# (ml/requirements.txt was removed in [A2.5]: it pinned conflicting versions
+# of numpy/pandas and is not referenced by any build or CI file.)
+
+# --- gRPC service ---
 dependency-injector==4.45.0
 googleapis-common-protos==1.69.2
 grpcio==1.75.1
 grpcio-tools==1.75.1
+grpcio-reflection~=1.75.1
 protobuf==6.32.1
 python-dotenv==1.0.1
 setuptools==75.7.0
-python-dotenv==1.0.1
 psycopg2-binary>=2.9.9
 pydapper[psycopg]~=0.12.0
 PyJWT>=2.10.1
 asyncpg>=0.30.0
+bcrypt~=4.0.1
 
+# --- ML ---
 numpy~=2.2.3
+pandas~=2.2.3
+scipy~=1.15.2
+scikit-learn~=1.6.1
 torch~=2.7.0
+torchmetrics~=1.7.1
 matplotlib~=3.10.1
+seaborn~=0.13.2
 DateTime~=5.5
 pytz~=2025.1
-pandas~=2.2.3
-scikit-learn~=1.6.1
-torchmetrics~=1.7.1
 google~=3.0.0
-seaborn~=0.13.2
-bcrypt~=4.0.1
-grpcio-reflection~=1.75.1
+
+# --- Dev / tests ---
+pytest~=9.2.0
+pytest-asyncio~=1.5.0

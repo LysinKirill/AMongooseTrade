@@ -69,6 +69,7 @@ class TradingSimulator:
             lookback=16,
             buy_signal=0.001,
             sell_signal=0.003,
+            periods_per_year=252 * 10.5 * 60,
             verbose: bool = False,
     ) -> SimulationResult:
         await self.load_data(
@@ -83,6 +84,7 @@ class TradingSimulator:
             lookback=lookback,
             buy_signal=buy_signal,
             sell_signal=sell_signal,
+            periods_per_year=periods_per_year,
             verbose=verbose
         )
 
@@ -94,6 +96,7 @@ class TradingSimulator:
         lookback: int=16,
         buy_signal: float=0.001,
         sell_signal: float=0.003,
+        periods_per_year: float=252 * 10.5 * 60,
         verbose: bool=False
     ) -> SimulationResult:
         self.model.eval()
@@ -166,7 +169,10 @@ class TradingSimulator:
         # Calculate metrics
         returns_series = np.array(total_value_history) / initial_balance - 1
         std_dev = np.std(returns_series)
-        sharpe_ratio = np.mean(returns_series) / std_dev * np.sqrt(252 * 24 * 60) if std_dev > 0 else 0
+        # periods_per_year must match the candle interval of the simulated
+        # data and the actual length of a trading year, not calendar time:
+        # MOEX trades ~252 days x ~10.5 hours (default assumes 1m candles).
+        sharpe_ratio = np.mean(returns_series) / std_dev * np.sqrt(periods_per_year) if std_dev > 0 else 0
 
         self.last_simulation_stats = SimulationStatistics(
             price_history=price_history,

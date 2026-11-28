@@ -13,6 +13,7 @@ from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import 
 from ml.data.interface.ICandleGenerator import ICandleGenerator
 from ml.data.interface.ITradingWindowManager import ITradingWindowManager
 from ml.dataAugmentation.Normalizer import Normalizer
+from ml.preprocessing import PriceSequenceEncoder
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,7 @@ class BatchBacktestRunner:
             mins=np.array(self.model_config.normalizer_mins, dtype=np.float32),
             maxs=np.array(self.model_config.normalizer_maxs, dtype=np.float32),
         )
+        self.encoder = PriceSequenceEncoder(self.scaler)
 
         self.trading_parameters = [
             TradingParametersConfig(
@@ -116,17 +118,13 @@ class BatchBacktestRunner:
             self.predictions = np.array([])
             return
 
-        normalized_sequences = [self.scaler.transform(seq) for seq in sequences]
+        normalized_sequences = [self.encoder.encode(closes)[0] for closes in sequences]
         batch_tensor = torch.FloatTensor(np.array(normalized_sequences)).to(self.device)
 
         with torch.no_grad():
             predictions = self.model(batch_tensor).cpu().numpy()
 
-        self.predictions = np.array([
-            self.scaler.inverse_transform(
-                np.array([[pred, pred, pred, pred, 0]])
-            )[0][3] for pred in predictions
-        ])
+        self.predictions = np.array([self.encoder.decode(pred) for pred in predictions])
 
     async def _simulate_trading_for_parameters(
             self,

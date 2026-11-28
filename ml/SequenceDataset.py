@@ -11,5 +11,5 @@ class SequenceDataset(torch.utils.data.Dataset):
 
     def __getitem__(self, idx):
         x = self.data[idx:idx + self.seq_length]
-        y = self.data[idx + self.seq_length, 0]  # Close price is at index 3
+        y = self.data[idx + self.seq_length, 0]  # the single feature is the close price
         return x, y

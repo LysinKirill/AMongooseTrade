@@ -36,6 +36,7 @@ from ml.data.interface.ICandleGenerator import ICandleGenerator
 from ml.data.interface.ITradingWindowManager import ITradingWindowManager
 from ml.data.model.OperationType import OperationType
 from ml.dataAugmentation.Normalizer import Normalizer
+from ml.preprocessing import PriceSequenceEncoder
 
 
 logger = logging.getLogger(__name__)
@@ -239,21 +240,19 @@ class ModelExecutionService(IModelExecutionService):
             mins=model_info.config.normalizer_mins,
             maxs=model_info.config.normalizer_maxs
         )
+        encoder = PriceSequenceEncoder(normalizer)
         #TODO: we have to store trading configuration somewhere alongside the model, for now default values are used, which are VERY LIKELY to be suboptimal for different models
         #trading_params = model_info.config.get('trading_params', {}) if model_info.config else {}
 
         candles = self.candle_data[instrument_id][1][-lookback:]
         current_candle = candles[-1]
 
-        features = np.array([[c.close] for c in candles])
-        normalized_data = normalizer.transform(features)
-        seq = torch.FloatTensor(normalized_data).unsqueeze(0).to(self.device)
+        closes = [c.close for c in candles]
+        seq = torch.FloatTensor(encoder.encode(closes)).to(self.device)
 
         with torch.no_grad():
             pred = model(seq).cpu().numpy()[0]
-            pred_price = normalizer.inverse_transform(
-                np.array([[pred, pred, pred, pred, 0]])
-            )[0][3]
+            pred_price = encoder.decode(pred)
 
         current_price = current_candle.close
         expected_return = (pred_price - current_price) / current_price
