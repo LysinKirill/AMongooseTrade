@@ -12,7 +12,7 @@ def make_provider_with(stub_response):
     provider = TInvestDataProvider.__new__(TInvestDataProvider)
     provider.api_key = 'test-key'
     provider.marketdata_stub = type('Stub', (), {
-        'GetCandles': lambda self, request, metadata: stub_response,
+        'GetCandles': lambda self, request, metadata: _async(stub_response),
     })()
     return provider
 
@@ -58,3 +58,9 @@ def _run(provider):
         )
 
     return asyncio.run(call())
+
+
+def _async(value):
+    async def inner():
+        return value
+    return inner()
