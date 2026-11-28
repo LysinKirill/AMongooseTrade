@@ -192,9 +192,15 @@ def build_connection_provider():
 
 
 async def run_backfill(args) -> int:
-    api_key = os.getenv('INVEST_TOKEN')
+    api_key = (os.getenv('INVEST_TOKEN') or '').strip()
     if not api_key:
         raise ValueError("Environment variable INVEST_TOKEN is not set")
+    if not api_key.isascii() or not api_key.isprintable():
+        # invalid values would fail deep inside gRPC with an opaque
+        # GRPC_CALL_ERROR_INVALID_METADATA
+        raise ValueError(
+            "INVEST_TOKEN contains non-ASCII or control characters "
+            "(check the .env file for quotes, CRLF line endings or stray whitespace)")
 
     provider = TInvestDataProvider(api_key=api_key)
     try:

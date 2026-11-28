@@ -35,7 +35,7 @@ class CandleUpdateWorker(BackgroundWorker):
     ):
         super().__init__(interval_seconds)
         self.connection_provider = connection_provider
-        self.invest_token = invest_token
+        self.invest_token = (invest_token or '').strip() or None
         self.universe_path = universe_path
         self.lookback_hours = lookback_hours
         self.timeframe = timeframe
