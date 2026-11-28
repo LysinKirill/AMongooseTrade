@@ -1,6 +1,7 @@
 import pandas as pd
 import asyncio
 import logging
+import os
 import sys
 
 from datetime import datetime, timedelta
@@ -46,8 +47,19 @@ class TInvestDataProvider:
         self._initialize_connection()
 
     def _initialize_connection(self):
-        """Initialize gRPC connection and stub."""
-        credentials = ssl_channel_credentials()
+        """Initialize gRPC connection and stub.
+
+        TINKOFF_API_ROOT_CERTS optionally points to a PEM file with TLS root
+        certificates. Tinkoff signs its certificates with the Russian Trusted
+        Root CA (NUC Minсifry), which is absent from the default roots bundled
+        with grpcio, so on RU networks a bundle with those roots is required.
+        """
+        root_certs_path = os.getenv('TINKOFF_API_ROOT_CERTS')
+        if root_certs_path:
+            with open(root_certs_path, 'rb') as f:
+                credentials = ssl_channel_credentials(root_certificates=f.read())
+        else:
+            credentials = ssl_channel_credentials()
         self.channel = aio.secure_channel(self.endpoint, credentials)
         self.marketdata_stub = marketdata_pb2_grpc.MarketDataServiceStub(self.channel)
         self.instruments_stub = instruments_pb2_grpc.InstrumentsServiceStub(self.channel)
