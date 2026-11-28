@@ -36,9 +36,12 @@ logging.basicConfig(
     stream=sys.stdout
 )
 
+logger = logging.getLogger("[DataProvider]")
+
+
 class TInvestDataProvider:
     def __init__(self, api_key: str, prod_endpoint: str = "invest-public-api.tinkoff.ru:443"):
-        self.logger = logging.getLogger("[DataProvider]")
+        self.logger = logger
         self.api_key = api_key
         self.endpoint = prod_endpoint
         self.channel = None
