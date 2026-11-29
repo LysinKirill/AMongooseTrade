@@ -6,6 +6,7 @@ from dataAccess.models.model.CandleInterval import CandleInterval
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
 from dataAccess.models.model.config.pre_train.PreTrainConfigRecord import PreTrainConfigRecord
+from dataAccess.models.model.config.pre_train.GbdtPreTrainConfigRecord import GbdtPreTrainConfigRecord
 from dataAccess.models.model.config.pre_train.LstmPreTrainConfigRecord import LstmPreTrainConfigRecord
 
 
@@ -76,5 +77,6 @@ class TrainingSessionRecord:
     def _get_config_class(model_type: ModelType) -> type[PreTrainConfigRecord]:
         match model_type:
             case ModelType.LSTM: return LstmPreTrainConfigRecord
+            case ModelType.GBDT: return GbdtPreTrainConfigRecord
 
         raise ValueError(f"Unknown model type ({model_type}) encountered while parsing DB record")

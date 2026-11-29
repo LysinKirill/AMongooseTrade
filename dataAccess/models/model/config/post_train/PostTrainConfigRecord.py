@@ -1,3 +1,4 @@
+from dataAccess.models.model.config.post_train.GbdtPostTrainConfigRecord import GbdtPostTrainConfigRecord
 from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
 
-type PostTrainConfigRecord = LstmPostTrainConfigRecord
+type PostTrainConfigRecord = LstmPostTrainConfigRecord | GbdtPostTrainConfigRecord

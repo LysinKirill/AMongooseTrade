@@ -17,7 +17,9 @@ from dataAccess.models.model.GetModelResponse import GetModelResponse
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 from dataAccess.models.model.config.post_train import PostTrainConfigRecord
+from dataAccess.models.model.config.post_train.GbdtPostTrainConfigRecord import GbdtPostTrainConfigRecord
 from dataAccess.models.model.config.post_train.LstmPostTrainConfigRecord import LstmPostTrainConfigRecord
+from ml.module.GbdtStockModel import GbdtStockModel
 from ml.module.StockPriceLstm import StockPriceLstm
 
 T = TypeVar('T')
@@ -33,15 +35,18 @@ class ModelRepository(IModelRepository):
             instrument_id: str,
             name: str,
             model_type: ModelType,
-            model: torch.nn.Module,
+            model: torch.nn.Module | GbdtStockModel,
             configuration: ModelKindModel
     ) -> int:
         async with self.connection_provider.get_connection() as commands:
             commands: CommandsAsync
 
-            buffer = io.BytesIO()
-            torch.save(model.state_dict(), buffer)
-            model_bytes = buffer.getvalue()
+            if isinstance(model, GbdtStockModel):
+                model_bytes = model.save()
+            else:
+                buffer = io.BytesIO()
+                torch.save(model.state_dict(), buffer)
+                model_bytes = buffer.getvalue()
 
             model_id = await commands.execute_scalar_async(
                 '''
@@ -136,14 +141,19 @@ class ModelRepository(IModelRepository):
                 config_class,
                 json.loads(record['config'])
             )
-            model_cls = ModelRepository._get_model_class_by_type(record['model_type'])
-            model_for_init = model_cls(model_config).to(self.device)
 
-            model_copy = copy.deepcopy(model_for_init)
+            if record['model_type'] == ModelType.GBDT:
+                # the cbm payload carries the trained hyperparameters
+                model_copy = GbdtStockModel.load(record['model_bytes'])
+            else:
+                model_cls = ModelRepository._get_model_class_by_type(record['model_type'])
+                model_for_init = model_cls(model_config).to(self.device)
 
-            buffer = io.BytesIO(record['model_bytes'])
-            state_dict = torch.load(buffer, map_location=torch.device('cpu'))
-            model_copy.load_state_dict(state_dict)
+                model_copy = copy.deepcopy(model_for_init)
+
+                buffer = io.BytesIO(record['model_bytes'])
+                state_dict = torch.load(buffer, map_location=torch.device('cpu'))
+                model_copy.load_state_dict(state_dict)
 
             return GetModelResponse(
                 id=record['id'],
@@ -186,9 +196,10 @@ class ModelRepository(IModelRepository):
             return GetAllModelsInfo(models=models)
 
     @staticmethod
-    def _get_model_class_by_type(model_type: ModelType) -> Type[torch.nn.Module]:
+    def _get_model_class_by_type(model_type: ModelType) -> Type:
         match model_type:
             case ModelType.LSTM: return StockPriceLstm
+            case ModelType.GBDT: return GbdtStockModel
 
         raise ValueError(f'Model type {model_type} not recognized')
 
@@ -196,6 +207,7 @@ class ModelRepository(IModelRepository):
     def _get_post_train_config_class_by_type(model_type: ModelType) -> PostTrainConfigRecord:
         match model_type:
             case ModelType.LSTM: return LstmPostTrainConfigRecord
+            case ModelType.GBDT: return GbdtPostTrainConfigRecord
 
         raise ValueError(f'Model type {model_type} not recognized')
 

@@ -5,6 +5,7 @@ from torch.nn import Module
 
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.config.post_train import PostTrainConfigRecord
+from ml.module.GbdtStockModel import GbdtStockModel
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,7 @@ class GetModelResponse:
     instrument_id: str
     name: str
     model_type: ModelType
-    model: Module
+    # LSTM: torch Module; GBDT: GbdtStockModel wrapper
+    model: Module | GbdtStockModel
     config: PostTrainConfigRecord
     created_at: datetime

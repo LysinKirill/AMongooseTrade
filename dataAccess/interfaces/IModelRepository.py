@@ -6,6 +6,7 @@ from dataAccess.models.model.GetAllModelsInfo import GetAllModelsInfo
 from dataAccess.models.model.GetModelResponse import GetModelResponse
 from dataAccess.models.model.ModelType import ModelType
 from dataAccess.models.model.ShortModelInfo import ShortModelInfo
+from ml.module.GbdtStockModel import GbdtStockModel
 
 
 class IModelRepository(ABC):
@@ -15,7 +16,7 @@ class IModelRepository(ABC):
             instrument_id: str,
             name: str,
             model_type: ModelType,
-            model: torch.nn.Module,
+            model: torch.nn.Module | GbdtStockModel,
             configuration: ModelKindModel
         ) -> int:
         pass
