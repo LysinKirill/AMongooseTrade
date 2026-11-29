@@ -8,6 +8,8 @@ UTC datetimes and converts to MSK internally.
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
+import json
+import os
 from zoneinfo import ZoneInfo
 
 MSK = ZoneInfo("Europe/Moscow")
@@ -46,9 +48,39 @@ MOEX_HOLIDAYS: set[date] = {
 }
 
 
+# Non-trading days derived from the stored candle data (see
+# `python3 -m ml.data.quality --derive-holidays`). Weekdays where no
+# instrument in the database has a single candle are almost certainly
+# exchange holidays - much more reliable than maintaining a hand-written
+# list for every future year. Static MOEX_HOLIDAYS stays for the periods
+# not covered by data and for tests.
+DERIVED_HOLIDAYS_PATH = 'ml/data/moex_holidays_derived.json'
+
+_derived_holidays: set[date] | None = None
+
+
+def load_derived_holidays(path: str) -> set[date]:
+    with open(path) as f:
+        payload = json.load(f)
+    return {date.fromisoformat(d) for d in payload.get('holidays', [])}
+
+
+def _get_derived_holidays() -> set[date]:
+    global _derived_holidays
+    if _derived_holidays is None:
+        path = os.getenv('MOEX_DERIVED_HOLIDAYS', DERIVED_HOLIDAYS_PATH)
+        try:
+            _derived_holidays = load_derived_holidays(path)
+        except OSError:
+            _derived_holidays = set()
+    return _derived_holidays
+
+
 def is_trading_day(day: date) -> bool:
     """True if the MOEX equity market is open on this calendar day."""
-    return day.weekday() < 5 and day not in MOEX_HOLIDAYS
+    return (day.weekday() < 5
+            and day not in MOEX_HOLIDAYS
+            and day not in _get_derived_holidays())
 
 
 def to_msk(dt_utc: datetime) -> datetime:

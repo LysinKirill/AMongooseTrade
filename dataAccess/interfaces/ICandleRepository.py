@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import date, datetime
 from dataAccess.models.candles.Candle import Candle
 from dataAccess.models.candles.MissingInterval import MissingInterval
 from dataAccess.models.candles.TimeFrame import TimeFrame
@@ -14,6 +14,15 @@ class ICandleRepository(ABC):
             from_: datetime,
             to: datetime
     ) -> list[Candle]:
+        pass
+
+    @abstractmethod
+    async def get_dates_with_candles(
+            self,
+            timeframe: TimeFrame,
+            from_: datetime,
+            to: datetime
+    ) -> set[date]:
         pass
 
     @abstractmethod

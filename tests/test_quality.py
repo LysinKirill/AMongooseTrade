@@ -6,7 +6,8 @@ import pytest
 
 from dataAccess.models.candles.Candle import Candle
 from dataAccess.models.candles.TimeFrame import TimeFrame
-from ml.data.quality import audit_candles
+from ml.data.moex_calendar import is_trading_day, load_derived_holidays
+from ml.data.quality import audit_candles, derive_holidays
 
 
 def good_day(day: date) -> list[Candle]:
@@ -97,3 +98,39 @@ class TestAuditCandles:
         assert d["instrument_id"] == "uid"
         assert d["total"] == 9
         assert d["missing_hours"] == []
+
+
+@pytest.mark.unit
+class TestDeriveHolidays:
+    def test_weekdays_without_candles_are_holidays(self):
+        # 2024-11-07 (Thu) had no trading, 2024-11-06 and 2024-11-08 did
+        active = {date(2024, 11, 6), date(2024, 11, 8)}
+        assert derive_holidays(active, date(2024, 11, 4), date(2024, 11, 8)) == [
+            date(2024, 11, 4),  # Monday: no candles
+            date(2024, 11, 5),  # Tuesday: no candles
+            date(2024, 11, 7),  # Thursday holiday
+        ]
+
+    def test_weekends_never_derived(self):
+        active = {date(2024, 1, 9)}  # only Tuesday
+        assert derive_holidays(active, date(2024, 1, 6), date(2024, 1, 14)) == [
+            date(2024, 1, 8), date(2024, 1, 10),
+            date(2024, 1, 11), date(2024, 1, 12),
+        ]
+
+    def test_load_derived_holidays(self, tmp_path):
+        p = tmp_path / "holidays.json"
+        p.write_text('{"holidays": ["2026-01-01", "2026-01-02"]}')
+        assert load_derived_holidays(str(p)) == {date(2026, 1, 1), date(2026, 1, 2)}
+
+    def test_is_trading_day_excludes_derived(self, tmp_path, monkeypatch):
+        import ml.data.moex_calendar as cal
+        p = tmp_path / "holidays.json"
+        p.write_text('{"holidays": ["2026-03-02"]}')
+        monkeypatch.setattr(cal, '_derived_holidays', None)
+        monkeypatch.setenv('MOEX_DERIVED_HOLIDAYS', str(p))
+        try:
+            assert not is_trading_day(date(2026, 3, 2))   # Monday, derived holiday
+            assert is_trading_day(date(2026, 3, 3))       # Tuesday, trading
+        finally:
+            cal._derived_holidays = None

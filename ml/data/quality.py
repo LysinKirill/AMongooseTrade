@@ -13,7 +13,7 @@ import logging
 import os
 import sys
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from app.configuration.EnvLoader import load_env
 
@@ -140,6 +140,22 @@ def audit_candles(
     return report
 
 
+def derive_holidays(active_dates: set[date], first: date, last: date) -> list[date]:
+    """Weekdays in [first, last] on which no instrument has any candle.
+
+    With a broad instrument universe a weekday without a single candle is
+    almost certainly an exchange holiday; individual instrument halts do
+    not trigger this because other instruments keep trading.
+    """
+    holidays: list[date] = []
+    day = first
+    while day <= last:
+        if day.weekday() < 5 and day not in active_dates:
+            holidays.append(day)
+        day += timedelta(days=1)
+    return holidays
+
+
 def log_report(report: CandleQualityReport) -> None:
     status = "DEFECTS" if report.has_defects else "OK"
     logger.info(
@@ -171,6 +187,38 @@ def _build_connection_provider():
     )
 
 
+async def run_derive_holidays(args) -> int:
+    from dataAccess.repositories.CandleRepository import CandleRepository
+
+    repo = CandleRepository(_build_connection_provider())
+    active = await repo.get_dates_with_candles(TimeFrame(args.timeframe), args.from_, args.to)
+    if not active:
+        logger.error("No candles found in the requested range; nothing to derive")
+        return 1
+
+    holidays = derive_holidays(active, min(active), max(active))
+    logger.info(
+        f"Derived {len(holidays)} non-trading weekdays from "
+        f"{min(active)} to {max(active)} "
+        f"({len(active)} days with candles)")
+    sample = ", ".join(str(d) for d in holidays[:15])
+    if holidays:
+        logger.info(f"  first: {sample}{' ...' if len(holidays) > 15 else ''}")
+
+    payload = json.dumps({
+        "derived_at": datetime.utcnow().isoformat(),
+        "from": min(active).isoformat(),
+        "to": max(active).isoformat(),
+        "timeframe": args.timeframe,
+        "holidays": [d.isoformat() for d in holidays],
+    }, indent=2)
+    with open(args.derive_holidays, 'w') as f:
+        f.write(payload)
+    logger.info(f"Written to {args.derive_holidays} "
+                f"(picked up by moex_calendar automatically)")
+    return 0
+
+
 async def run_audit(args) -> int:
     from dataAccess.repositories.CandleRepository import CandleRepository
 
@@ -193,13 +241,16 @@ async def run_audit(args) -> int:
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Audit stored candles for quality defects")
-    parser.add_argument('--instrument-id', required=True, help="Instrument uid (or the string stored in candles.instrument_id)")
+    parser.add_argument('--instrument-id', default=None, help="Instrument uid (or the string stored in candles.instrument_id)")
     parser.add_argument('--timeframe', default='1h', choices=[t.value for t in TimeFrame])
     parser.add_argument('--from', dest='from_', type=lambda s: datetime.fromisoformat(s),
                         default=datetime(2000, 1, 1))
     parser.add_argument('--to', type=lambda s: datetime.fromisoformat(s), default=datetime.utcnow())
     parser.add_argument('--json', default=None, help="Write report to this JSON file instead of stdout")
-    return parser.parse_args(argv)
+    parser.add_argument('--derive-holidays', dest='derive_holidays', default=None, metavar='PATH',
+                        help="Derive actual non-trading weekdays from the DB and write them to PATH")
+    args = parser.parse_args(argv)
+    return args
 
 
 if __name__ == '__main__':
@@ -208,4 +259,5 @@ if __name__ == '__main__':
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
         stream=sys.stdout,
     )
-    sys.exit(asyncio.run(run_audit(parse_args())))
+    args = parse_args()
+    sys.exit(asyncio.run(run_derive_holidays(args) if args.derive_holidays else run_audit(args)))
