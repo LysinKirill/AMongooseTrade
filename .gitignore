@@ -178,3 +178,6 @@ pyrightconfig.json
 *.pem
 *.crt
 *.cer
+
+# Local quality audit reports (python3 -m ml.data.quality --json ...)
+quality_*.json
