@@ -4,7 +4,7 @@ import sys
 import torch
 import argparse
 from typing import Type, List
-from dotenv import load_dotenv
+from app.configuration.EnvLoader import load_env
 from app.configuration.Settings import Settings
 from ml.configuration.FullModelInfo import FullModelInfo
 from ml.module.StockPriceLstm import StockPriceLstm
@@ -71,7 +71,7 @@ def load_dataclass(cls: Type[T], data: dict, **field_types) -> T:
 
 
 async def train_for_config(config_path: str):
-    load_dotenv()
+    load_env()
     settings = Settings(config_path)
 
     invest_api_key = os.environ.get("INVEST_TOKEN")

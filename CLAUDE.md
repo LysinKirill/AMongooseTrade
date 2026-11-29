@@ -33,6 +33,7 @@ Required for running the server:
 - `PYTHON_DB_PORT` - PostgreSQL port
 - `PYTHON_DB_NAME` - PostgreSQL database name
 - `INVEST_TOKEN` - Tinkoff Invest API token (for local testing)
+- `TINKOFF_API_ROOT_CERTS` - optional path to a PEM file with TLS root certificates for the Tinkoff gRPC channel only (needed on RU networks where Tinkoff serves NUC Minсifry-signed certificates; the bundle is trusted per-channel only, never install NUC roots into the OS keychain)
 
 ## Architecture
 

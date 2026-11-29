@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from pydapper.commands import CommandsAsync
 from dataAccess.interfaces.ICandleRepository import ICandleRepository
 from dataAccess.interfaces.IPgConnectionProvider import IPgConnectionProvider
@@ -66,7 +66,49 @@ class CandleRepository(ICandleRepository):
                 param=params
             )
 
-        return candles
+        # query_async returns plain row dicts; map them to the model the
+        # signature promises
+        return [
+            Candle(
+                open=float(row['open']),
+                high=float(row['high']),
+                low=float(row['low']),
+                close=float(row['close']),
+                volume=int(row['volume']),
+                timestamp=row['timestamp'],
+            )
+            for row in candles
+        ]
+
+    async def get_dates_with_candles(
+            self,
+            timeframe: TimeFrame,
+            from_: datetime,
+            to: datetime
+    ) -> set[date]:
+        # distinct calendar days having at least one candle of any instrument;
+        # used to derive actual non-trading days from the data
+        query = '''
+                SELECT DISTINCT timestamp::date AS day
+                FROM candles
+                WHERE timeframe = ?timeframe? and timestamp between ?start? and ?end?
+                '''
+
+        params = {
+            'start': from_,
+            'end': to,
+            'timeframe': CandleRepository._timeframe_db_map[timeframe]
+        }
+
+        async with self.connection_provider.get_connection() as commands:
+            commands: CommandsAsync
+
+            rows = await commands.query_async(
+                query,
+                param=params
+            )
+
+        return {row['day'] for row in rows}
 
     async def find_missing_candles(
             self,

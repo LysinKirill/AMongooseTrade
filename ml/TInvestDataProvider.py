@@ -1,6 +1,7 @@
 import pandas as pd
 import asyncio
 import logging
+import os
 import sys
 
 from datetime import datetime, timedelta
@@ -9,7 +10,7 @@ from grpc import aio, ssl_channel_credentials
 from google.protobuf.timestamp_pb2 import Timestamp
 
 from app.domain.models.invest.TimeFrameModel import TimeFrameModel
-from externalClients.TInvestApi.proto import instruments_pb2_grpc, marketdata_pb2
+from externalClients.TInvestApi.proto import common_pb2, instruments_pb2, instruments_pb2_grpc, marketdata_pb2
 from externalClients.TInvestApi.proto import marketdata_pb2_grpc
 from externalClients.TInvestApi.proto.marketdata_pb2 import (
     GetCandlesRequest,
@@ -35,9 +36,12 @@ logging.basicConfig(
     stream=sys.stdout
 )
 
+logger = logging.getLogger("[DataProvider]")
+
+
 class TInvestDataProvider:
     def __init__(self, api_key: str, prod_endpoint: str = "invest-public-api.tinkoff.ru:443"):
-        self.logger = logging.getLogger("[DataProvider]")
+        self.logger = logger
         self.api_key = api_key
         self.endpoint = prod_endpoint
         self.channel = None
@@ -46,8 +50,19 @@ class TInvestDataProvider:
         self._initialize_connection()
 
     def _initialize_connection(self):
-        """Initialize gRPC connection and stub."""
-        credentials = ssl_channel_credentials()
+        """Initialize gRPC connection and stub.
+
+        TINKOFF_API_ROOT_CERTS optionally points to a PEM file with TLS root
+        certificates. Tinkoff signs its certificates with the Russian Trusted
+        Root CA (NUC Minсifry), which is absent from the default roots bundled
+        with grpcio, so on RU networks a bundle with those roots is required.
+        """
+        root_certs_path = os.getenv('TINKOFF_API_ROOT_CERTS')
+        if root_certs_path:
+            with open(root_certs_path, 'rb') as f:
+                credentials = ssl_channel_credentials(root_certificates=f.read())
+        else:
+            credentials = ssl_channel_credentials()
         self.channel = aio.secure_channel(self.endpoint, credentials)
         self.marketdata_stub = marketdata_pb2_grpc.MarketDataServiceStub(self.channel)
         self.instruments_stub = instruments_pb2_grpc.InstrumentsServiceStub(self.channel)
@@ -126,7 +141,11 @@ class TInvestDataProvider:
                 'source': candle.candle_source
             })
 
-        df = pd.DataFrame(candles)
+        # keep columns even when no candles are returned (common for
+        # illiquid instruments): callers index by column names
+        df = pd.DataFrame(candles, columns=[
+            'time', 'open', 'high', 'low', 'close', 'volume', 'is_complete', 'source'
+        ])
         df.sort_values(by=['time'], inplace=True)
 
         return df
@@ -210,7 +229,7 @@ class TInvestDataProvider:
                 current_start = current_end - timestep
 
                 new_df = await self.get_historical_candles(
-                    instrument_id="e6123145-9665-43e0-8413-cd61b8aa9b13",
+                    instrument_id=instrument_id,
                     from_time=current_start,
                     to_time=current_end,
                     interval=CandleInterval.CANDLE_INTERVAL_1_MIN
@@ -251,6 +270,33 @@ class TInvestDataProvider:
         response = await self.instruments_stub.ShareBy(request, metadata=self._get_metadata())
         return response.instrument
 
+    async def get_moex_ticker_to_uid(self, tickers: List[str]) -> dict[str, str]:
+        """Resolve MOEX tickers to instrument uids via a single Shares() call.
+
+        Raises ValueError for tickers not found among MOEX base instruments.
+        """
+        request = instruments_pb2.InstrumentsRequest(
+            instrument_status=common_pb2.InstrumentStatus.INSTRUMENT_STATUS_BASE,
+        )
+        response = await self.instruments_stub.Shares(request, metadata=self._get_metadata())
+
+        wanted = set(tickers)
+        resolved: dict[str, str] = {}
+        for share in response.instruments:
+            # the exchange field reflects the trading session mode and is
+            # mostly 'unknown'; the main MOEX equity board is class_code TQBR
+            if share.ticker in wanted and share.class_code == 'TQBR':
+                resolved[share.ticker] = share.uid
+
+        missing = sorted(wanted - set(resolved))
+        if missing:
+            # expected for GDRs and instruments off the main board
+            # (e.g. TCSG, PIKK) - the caller decides whether to proceed
+            logger.warning(f"Tickers not found on MOEX TQBR board: {missing}")
+        if not resolved:
+            raise ValueError("No requested tickers were found on MOEX TQBR board")
+        return resolved
+
     async def load_candle_data_for_period(
         self,
         period_start_utc: datetime,
@@ -278,7 +324,7 @@ class TInvestDataProvider:
                     self.logger.info(f"Fetching data for interval {current_start} - {current_end}. ")
 
                 new_df = await self.get_historical_candles(
-                    instrument_id="e6123145-9665-43e0-8413-cd61b8aa9b13",
+                    instrument_id=instrument_id,
                     from_time=current_start,
                     to_time=current_end,
                     interval=TInvestDataProvider._get_grpc_timeframe(candle_interval),

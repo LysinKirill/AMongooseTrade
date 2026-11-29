@@ -68,11 +68,19 @@
 
 ---
 
-## Фаза B. Данные: историческая база для всего остального (~3–5 дней)
+## Фаза B. Данные: историческая база для всего остального (~3–5 дней) — ВЫПОЛНЕНА
 
 Всё дальнейшее (таргеты, признаки, walk-forward, бэктест) требует локальной
 истории часовых свечей по вселенной. Свечи уже хранятся
 (`candles`, миграция v7; `TradingDataService`/`CandleRepository`).
+
+> Выполнено на ветке `overhaul-data`: [B4] `ml/data/moex_calendar.py` +
+> `MoexTradingWindowManager` (заменил PresetTradingWindowManager в бэктестах);
+> [B1] фикс игнорирования instrument_id в `TInvestDataProvider`, `ml/data/backfill.py`
+> (CLI `python3 -m ml.data.backfill`, upsert + календарь-клиппинг = resume), вселенная
+> `ml/data/universe.json`; [B2] `--update` + `CandleUpdateWorker` в DI;
+> [B3] `ml/data/quality.py` (CLI `python3 -m ml.data.quality`, JSON-отчёт).
+> Реальный прогон backfill требует INVEST_TOKEN и БД — запускать вручную.
 
 ### B1. Backfill-скрипт исторических свечей
 - **Файлы**: новый `ml/data/backfill.py` (+ CLI `python3 -m ml.data.backfill`).

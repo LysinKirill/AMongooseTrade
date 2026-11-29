@@ -1,7 +1,7 @@
 import asyncio
 import os
 import pydapper
-from dotenv import load_dotenv
+from app.configuration.EnvLoader import load_env
 from datetime import datetime
 from migrations.infrastructure.setup.logger_setup import setup_logging
 from migrations.infrastructure.setup.migrator_setup import (
@@ -18,7 +18,7 @@ from migrations.infrastructure.setup.migrator_setup import (
 logger = setup_logging()
 
 async def main() -> None:
-    load_dotenv()
+    load_env()
     logger.info("Loading migration classes...")
     migration_classes = load_migration_classes()
     logger.info(f"A total of {len(migration_classes)} migration classes were loaded.")
