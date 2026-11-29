@@ -14,6 +14,7 @@ from app.domain.models.ml_model.TrainingResultModel import TrainingResultModel
 from app.domain.models.ml_model.TrainingSessionModel import TrainingSessionModel
 from app.domain.models.ml_model.TrainingSessionStatusModel import TrainingSessionStatusModel
 from app.domain.models.ml_model.configuration.pre_train import ModelKindModel
+from app.domain.models.ml_model.configuration.pre_train.GbdtModelKindModel import GbdtModelKindModel
 from app.domain.models.ml_model.configuration.pre_train.LstmModelKindModel import LstmModelKindModel
 from app.domain.models.ml_model.requests.StartTrainingRequestModel import StartTrainingRequestModel
 from app.domain.models.ml_model.responses.GetAllModelsInfoResponseModel import GetAllModelsInfoResponseModel
@@ -31,11 +32,13 @@ from dataAccess.models.model.ShortModelInfo import ShortModelInfo
 from dataAccess.models.model.TrainingSessionRecord import TrainingSessionRecord
 from dataAccess.models.model.TrainingSessionStatus import TrainingSessionStatus
 from dataAccess.models.model.config.pre_train import PreTrainConfigRecord
+from dataAccess.models.model.config.pre_train.GbdtPreTrainConfigRecord import GbdtPreTrainConfigRecord
 from dataAccess.models.model.config.pre_train.LstmPreTrainConfigRecord import LstmPreTrainConfigRecord
 from ml.oneMinute.LSTM.configuration.TrainingConfiguration import TrainingConfiguration
 from ml.oneMinute.LSTM.training.train import \
     train_model as train_model_func  # TODO: absolute atrocity of an import: training function should either be generalized or be deduced based on model kind
 from ml.training.TrainingPipeline import TrainingPipeline
+from ml.training.TrainingPipelineV2 import TrainingPipelineV2, V2TrainingConfig
 
 
 class ModelService(IModelService):
@@ -143,13 +146,25 @@ class ModelService(IModelService):
         if user is None:
             raise UserNotFoundException("PostgreSQL user not found", user_id=session.started_by_user_id)
 
-        pipeline = TrainingPipeline(
-            training_configuration=training_configuration,
-            model_kind=model_kind,
-            training_func=train_model_func,
-            invest_api_key=user.invest_api_key,
-            model_name=session.model_name,
-        )
+        if isinstance(model_kind, GbdtModelKindModel):
+            # v2: candles from DB, triple-barrier labels, walk-forward, CatBoost
+            pipeline = TrainingPipelineV2(
+                config=V2TrainingConfig(
+                    instrument_id=session.instrument_id,
+                    model_name=session.model_name,
+                    train_period_start_utc=session.train_period_start,
+                    train_period_end_utc=session.train_period_end,
+                ),
+                model_kind=model_kind,
+            )
+        else:
+            pipeline = TrainingPipeline(
+                training_configuration=training_configuration,
+                model_kind=model_kind,
+                training_func=train_model_func,
+                invest_api_key=user.invest_api_key,
+                model_name=session.model_name,
+            )
 
         thread_future = self.executor.submit(
             self._run_pipeline_in_thread,
@@ -250,6 +265,15 @@ class ModelService(IModelService):
                     sequence_length=config.sequence_length,
                     candle_interval=ModelService._get_domain_candle_interval(config.candle_interval),
                 )
+            case GbdtPreTrainConfigRecord():
+                config: GbdtPreTrainConfigRecord
+                return GbdtModelKindModel(
+                    depth=config.depth,
+                    learning_rate=config.learning_rate,
+                    iterations=config.iterations,
+                    l2_leaf_reg=config.l2_leaf_reg,
+                    candle_interval=ModelService._get_domain_candle_interval(config.candle_interval),
+                )
             case _: raise ModelKindResolveFailedException(
                 resolve_failure_reason=f"Unable to resolve model kind for config: {config}"
             )
@@ -258,6 +282,7 @@ class ModelService(IModelService):
     def _get_model_type_from_model_kind(model_kind: ModelKindModel) -> ModelType:
         match model_kind:
             case LstmModelKindModel(): return ModelType.LSTM
+            case GbdtModelKindModel(): return ModelType.GBDT
             case _: raise ValueError(f"Unknown model kind: {model_kind.__name__}")
 
     @staticmethod

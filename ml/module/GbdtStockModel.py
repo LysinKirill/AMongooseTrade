@@ -50,12 +50,21 @@ class GbdtStockModel:
         self.model.fit(X, y)
 
     def predict_proba(self, features: pd.DataFrame) -> np.ndarray:
-        """Class probabilities [n_rows, 3], columns in CLASS_LABELS order."""
+        """Class probabilities [n_rows, 3], columns in CLASS_LABELS order.
+
+        If a training window happened to contain only a subset of the three
+        classes, CatBoost returns fewer columns - they are placed back into
+        the full CLASS_LABELS grid (absent classes get probability 0).
+        """
         X = features.drop(columns=['timestamp'], errors='ignore')
-        proba = self.model.predict_proba(X)
-        # CatBoost returns columns in the sorted order of class indices 0..2,
-        # which matches CLASS_LABELS by construction of fit()
-        return np.asarray(proba)
+        proba = np.asarray(self.model.predict_proba(X))
+        present = [int(c) for c in self.model.classes_]
+        if proba.shape[1] == len(CLASS_LABELS):
+            return proba
+        full = np.zeros((proba.shape[0], len(CLASS_LABELS)))
+        for col, cls in enumerate(present):
+            full[:, cls] = proba[:, col]
+        return full
 
     def save(self) -> bytes:
         """Serialize the fitted model to native CatBoost 'cbm' bytes."""

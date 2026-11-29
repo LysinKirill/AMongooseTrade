@@ -5,7 +5,9 @@ Integration test for DB persistence lives at the bottom, marked 'integration'
 pytest -m integration tests/test_gbdt_model.py --confcutdir=tests).
 """
 
+import json
 import os
+from dataclasses import asdict
 
 import numpy as np
 import pandas as pd
@@ -137,7 +139,7 @@ class TestGbdtModelDbRoundTrip:
         )
         model_id = await repo.add_model(
             instrument_id='TEST', name='gbdt-it', model_type=ModelType.GBDT,
-            model=model, configuration=default_config(),
+            model=model, configuration=json.dumps(asdict(config)),
         )
 
         loaded = await repo.get_model(model_id)
