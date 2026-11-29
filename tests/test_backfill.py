@@ -14,24 +14,28 @@ from ml.data.backfill import CandleBackfiller
 
 @dataclass
 class FakeProvider:
-    """Returns one candle per requested hour of the fetch range."""
+    """Returns candles like the real API: only session hours of trading days
+    whose start falls inside the requested range."""
     requests: list = field(default_factory=list)
     delay: float = 0.0
 
     async def get_historical_candles(self, instrument_id, from_time, to_time, interval, **kwargs):
         self.requests.append((instrument_id, from_time, to_time, interval))
-        # like Tinkoff: every hour whose start falls inside [from, to),
-        # including the partial hour containing the session close
-        import math
-        hours = range(math.floor(from_time.timestamp() / 3600), math.ceil(to_time.timestamp() / 3600))
-        return pd.DataFrame([
-            {
-                'time': datetime.utcfromtimestamp(h * 3600),
-                'open': 100.0, 'high': 101.0, 'low': 99.0, 'close': 100.5,
-                'volume': 10, 'is_complete': True, 'source': 1,
-            }
-            for h in hours
-        ])
+        from ml.data.moex_calendar import expected_hourly_candle_starts, is_trading_day
+        rows = []
+        day = from_time.date()
+        while day <= to_time.date():
+            if is_trading_day(day):
+                for start in expected_hourly_candle_starts(day):
+                    ts = datetime.combine(day, start)
+                    if from_time <= ts < to_time:
+                        rows.append({
+                            'time': ts,
+                            'open': 100.0, 'high': 101.0, 'low': 99.0, 'close': 100.5,
+                            'volume': 10, 'is_complete': True, 'source': 1,
+                        })
+            day += __import__('datetime').timedelta(days=1)
+        return pd.DataFrame(rows)
 
 
 @dataclass
@@ -54,9 +58,9 @@ def make_stats():
 @pytest.mark.unit
 class TestCandleBackfiller:
     @pytest.mark.asyncio
-    async def test_fetches_missing_intervals_clipped_to_sessions(self):
-        # Friday 2024-01-12: a full-day missing interval; the fetch must be
-        # clipped to the trading session 07:00-15:50 UTC.
+    async def test_fetches_missing_interval_in_one_request(self):
+        # a full-day missing interval is fetched with a single API call;
+        # the fake provider returns session candles only (07:00..15:00)
         provider = FakeProvider()
         repo = FakeRepository(missing={
             (datetime(2024, 1, 12, 0, 0), datetime(2024, 1, 13, 0, 0)): [
@@ -71,15 +75,16 @@ class TestCandleBackfiller:
 
         assert len(provider.requests) == 1
         _, fetch_start, fetch_end, _ = provider.requests[0]
-        assert (fetch_start.hour, fetch_start.minute) == (7, 0)
-        assert (fetch_end.hour, fetch_end.minute) == (15, 50)
+        assert fetch_start == datetime(2024, 1, 12, 0, 0)
+        assert fetch_end == datetime(2024, 1, 13, 0, 0)
         # hourly candles 07:00..15:00 -> 9 rows
         assert stats.candles_persisted == 9
         assert len(repo.persisted) == 1
         assert all(isinstance(c, Candle) for c in repo.persisted[0][2])
 
     @pytest.mark.asyncio
-    async def test_weekend_missing_interval_produces_no_requests(self):
+    async def test_weekend_missing_interval_persists_nothing(self):
+        # API returns no candles for a weekend range; nothing is persisted
         provider = FakeProvider()
         repo = FakeRepository(missing={
             (datetime(2024, 1, 13, 0, 0), datetime(2024, 1, 15, 0, 0)): [
@@ -92,7 +97,8 @@ class TestCandleBackfiller:
             "uid", TimeFrame.ONE_HOUR,
             datetime(2024, 1, 13, 0, 0), datetime(2024, 1, 15, 0, 0))
 
-        assert provider.requests == []
+        assert len(provider.requests) == 1
+        assert repo.persisted == []
         assert stats.candles_persisted == 0
 
     @pytest.mark.asyncio

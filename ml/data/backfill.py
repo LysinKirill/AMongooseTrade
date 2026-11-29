@@ -27,7 +27,6 @@ from externalClients.TInvestApi.proto.marketdata_pb2 import CandleInterval
 from dataAccess.models.candles.Candle import Candle
 from dataAccess.models.candles.TimeFrame import TimeFrame
 from dataAccess.repositories.CandleRepository import CandleRepository
-from ml.data.moex_calendar import trading_sessions_between_utc
 from ml.TInvestDataProvider import TInvestDataProvider
 
 # CLI needs the same env vars as the server (INVEST_TOKEN, PYTHON_DB_*)
@@ -44,10 +43,10 @@ _TIMEFRAME_TO_GRPC = {
 }
 
 # Max chunk duration per timeframe so that a single GetCandles request stays
-# well under the ~1000 candle API limit even for a session-filling interval.
+# well under the ~1000 candle API limit (main + evening session per day).
 _TIMEFRAME_CHUNK = {
     TimeFrame.ONE_MINUTE: timedelta(days=1),
-    TimeFrame.FIVE_MINUTES: timedelta(days=7),
+    TimeFrame.FIVE_MINUTES: timedelta(days=4),
     TimeFrame.THIRTY_MINUTES: timedelta(days=30),
     TimeFrame.ONE_HOUR: timedelta(days=60),
     TimeFrame.ONE_DAY: timedelta(days=3650),
@@ -120,38 +119,34 @@ class CandleBackfiller:
             return stats
 
         for interval in missing:
-            for session in trading_sessions_between_utc(interval.start, interval.end):
-                # 1d candles exist per calendar day; sessions clipping
-                # does not apply to them.
-                if timeframe is not TimeFrame.ONE_DAY:
-                    fetch_start, fetch_end = session.start, session.end
-                else:
-                    fetch_start, fetch_end = interval.start, interval.end
+            # one request per missing interval: the API returns only candles
+            # that exist, so nights/weekends inside the range cost nothing
+            # (empty responses are handled), and chunk sizes are chosen to
+            # keep any interval well under the ~1000 candle API limit
+            df = await self.provider.get_historical_candles(
+                instrument_id=instrument_id,
+                from_time=interval.start,
+                to_time=interval.end,
+                interval=grpc_interval,
+            )
+            stats.requests_made += 1
 
-                df = await self.provider.get_historical_candles(
-                    instrument_id=instrument_id,
-                    from_time=fetch_start,
-                    to_time=fetch_end,
-                    interval=grpc_interval,
+            candles = [
+                Candle(
+                    open=float(row.open),
+                    high=float(row.high),
+                    low=float(row.low),
+                    close=float(row.close),
+                    volume=int(row.volume),
+                    timestamp=row.time,
                 )
-                stats.requests_made += 1
+                for row in df.itertuples()
+            ]
+            if candles:
+                await self.candle_repository.persist_candles(instrument_id, timeframe, candles)
+                stats.candles_persisted += len(candles)
 
-                candles = [
-                    Candle(
-                        open=float(row.open),
-                        high=float(row.high),
-                        low=float(row.low),
-                        close=float(row.close),
-                        volume=int(row.volume),
-                        timestamp=row.time,
-                    )
-                    for row in df.itertuples()
-                ]
-                if candles:
-                    await self.candle_repository.persist_candles(instrument_id, timeframe, candles)
-                    stats.candles_persisted += len(candles)
-
-                await asyncio.sleep(self.rate_limiter_delay_seconds)
+            await asyncio.sleep(self.rate_limiter_delay_seconds)
 
         return stats
 
