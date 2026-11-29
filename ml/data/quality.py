@@ -12,8 +12,8 @@ import json
 import logging
 import os
 import sys
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta, timezone
 
 from app.configuration.EnvLoader import load_env
 
@@ -97,6 +97,15 @@ def audit_candles(
         timeframe=timeframe.value,
         checked_at=checked_at or datetime.utcnow(),
     )
+
+    def _naive_utc(dt: datetime) -> datetime:
+        # timestamptz columns come back tz-aware (UTC); the rest of the
+        # codebase works with naive UTC
+        if dt.tzinfo is not None:
+            return dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return dt
+
+    candles = [replace(c, timestamp=_naive_utc(c.timestamp)) for c in candles]
     if not candles:
         return report
 
