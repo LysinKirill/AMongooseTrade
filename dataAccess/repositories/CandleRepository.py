@@ -66,7 +66,19 @@ class CandleRepository(ICandleRepository):
                 param=params
             )
 
-        return candles
+        # query_async returns plain row dicts; map them to the model the
+        # signature promises
+        return [
+            Candle(
+                open=float(row['open']),
+                high=float(row['high']),
+                low=float(row['low']),
+                close=float(row['close']),
+                volume=int(row['volume']),
+                timestamp=row['timestamp'],
+            )
+            for row in candles
+        ]
 
     async def find_missing_candles(
             self,
