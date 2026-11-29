@@ -186,7 +186,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Audit stored candles for quality defects")
     parser.add_argument('--instrument-id', required=True, help="Instrument uid (or the string stored in candles.instrument_id)")
     parser.add_argument('--timeframe', default='1h', choices=[t.value for t in TimeFrame])
-    parser.add_argument('--from', type=lambda s: datetime.fromisoformat(s), default=datetime(2000, 1, 1))
+    parser.add_argument('--from', dest='from_', type=lambda s: datetime.fromisoformat(s),
+                        default=datetime(2000, 1, 1))
     parser.add_argument('--to', type=lambda s: datetime.fromisoformat(s), default=datetime.utcnow())
     parser.add_argument('--json', default=None, help="Write report to this JSON file instead of stdout")
     return parser.parse_args(argv)
